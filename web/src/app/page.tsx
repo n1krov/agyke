@@ -105,7 +105,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] relative selection:bg-neutral-800 selection:text-white dark:selection:bg-neutral-200 dark:selection:text-neutral-900 pb-28 sm:pb-20 transition-colors">
+    <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] relative selection:bg-neutral-800 selection:text-white dark:selection:bg-neutral-200 dark:selection:text-neutral-900 pb-28 md:pb-20 transition-colors">
       {/* Header Sticky */}
       <HeaderBar
         onRefresh={fetchData}
@@ -176,11 +176,7 @@ export default function Dashboard() {
       </main>
 
       {/* Cápsula Flotante Inferior de Navegación Mobile */}
-      <MobileBottomDock
-        onRefresh={fetchData}
-        isLoading={loading}
-        pendingQueueCount={metrics.pendingQueueCount}
-      />
+      <MobileBottomDock pendingQueueCount={metrics.pendingQueueCount} />
     </div>
   );
 }

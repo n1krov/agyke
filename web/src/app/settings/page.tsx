@@ -288,7 +288,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] relative selection:bg-neutral-800 selection:text-white dark:selection:bg-neutral-200 dark:selection:text-neutral-900 pb-28 sm:pb-20 transition-colors">
+    <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] relative selection:bg-neutral-800 selection:text-white dark:selection:bg-neutral-200 dark:selection:text-neutral-900 pb-28 md:pb-20 transition-colors">
       {/* Global Header */}
       <HeaderBar
         onRefresh={fetchSettingsData}
@@ -841,10 +841,7 @@ export default function SettingsPage() {
       </main>
 
       {/* Mobile Bottom Dock */}
-      <MobileBottomDock
-        onRefresh={fetchSettingsData}
-        isLoading={loading}
-      />
+      <MobileBottomDock />
     </div>
   );
 }

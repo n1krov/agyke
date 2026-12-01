@@ -5,10 +5,10 @@
 ---
 
 ## 1. Identificación y Estado de Git
-* **Fecha de corte:** 27 de Noviembre de 2026.
-* **Rama Activa:** `feat/salary-calculator` (creada a partir de `dev`).
-* **Rama Base:** `dev` (`dea5417`) | **Rama de Producción:** `master` (`695211e`).
-* **Último Commit:** `dea5417` (Merge pull request #24 from n1krov/feat/settings-tags-and-transaction-detail).
+* **Fecha de corte:** 1 de Diciembre de 2026.
+* **Rama Activa:** `feat/mobile-nav-and-multimodal` (creada a partir de `dev`).
+* **Rama Base:** `dev` (`4900d2d`) | **Rama de Producción:** `origin/master` (`e2e4ce9` — PR #27, Fase 14 desplegada).
+* **Último Commit en `dev`:** `4900d2d` (Merge branch 'feat/salary-calculator' into dev).
 
 ---
 
@@ -23,8 +23,8 @@
 | **Serverless Webhook (`web/.../webhook`)** |  Listo | Compila en Next.js | Desacoplado de `bot.start()`, compatible con Vercel Serverless. |
 | **Dashboard Frontend (`web/.../page.tsx`)** |  Listo | 0 errores ESLint | Tablas de transacciones, filtros, métricas de balance y gráficos Recharts. |
 | **Autenticación Ligera PIN (`/login`)** |  Listo | 5 tests unitarios | Tokens HMAC-SHA256, cookies httpOnly y middleware Next.js. |
-| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 60 tareas completadas (88.2%), verificado con `npm run board`. |
-| **Ingestión Multimodal Bot (`src/bot/`)** |  Listo | 13 tests (unit + int) | Canalización de Notas de Voz, Comprobantes e Imágenes y Facturas PDF en Telegram. |
+| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 95/99 tareas completadas (96.0%, 0 pendientes activas, 4 en backlog), verificado con `npm run board`. |
+| **Ingestión Multimodal Bot (`src/bot/`)** |  Listo | 21 tests (unit + int + limits) | Voz, Tickets y PDFs en Telegram + límite 10 MB, `AbortSignal.timeout(15000)`, fixtures y CLI `test:multimodal`. |
 | **Centro de Analítica (`/analytics`)** |  Listo | 4 gráficos Recharts | Cortes mensuales (?month=YYYY-MM), variación MoM, paridad A vs B y Command Center. |
 | **Muro Agyke (`/muro`)** |  Listo | Auditoría Gemini | Desacoplado del Dashboard, filtros de estado/origen y micro-pill interactiva en Header. |
 | **Calidad y CI (`.github/workflows/ci.yml`)** |  Listo | 46/46 tests OK | Typecheck estricto (0 errores) y linter limpio (0 warnings). |
@@ -77,6 +77,13 @@
   1. **Motor Puro Compartido (`src/services/financial-plan.ts`):** Extracción del motor determinista en pesos reales de hoy (`calculatePlan`, simulación mes a mes hasta 80 años con cascada Fondo de Emergencia -> Inversión y bisección de aporte necesario) completamente tipado y testeado con `node:test`.
   2. **Persistencia Híbrida (`Supabase` + `localStorage`):** Tabla `financial_plans` en `supabase/schema.sql` y endpoints `GET`/`PUT /api/plan` con fallback resiliente ante tabla no migrada, combinados con caché local instantánea y sincronización debounced entre dispositivos.
   3. **Experiencia Editorial Animada en `/plan`:** Vista standalone integrada en `HeaderBar` y `MobileBottomDock`, con Hero de sueldo editable preservando caret, barra de reparto con cross-highlight, timeline animado de 3 hitos y gráfico SVG interactivo a 60 FPS (mouse + touch) adaptado a Dual Theme (Claro/Oscuro).
+* **ADR-033 (Refactor de Navegación Móvil Limpia — Opción 1: Dock de 5 Tabs Puros + Utilidades en Header):** Se formalizó e implementó [`docs/ui/SPEC_MOBILE_NAV_DOCK_AND_HEADER_CLEANUP.md`](./ui/SPEC_MOBILE_NAV_DOCK_AND_HEADER_CLEANUP.md) (Fase 15, `UI-66` a `UI-69`):
+  1. **Módulo Canónico Compartido (`src/lib/navigation.ts`):** Centralización de las 5 rutas primarias (`Inicio`, `Analítica`, `Plan`, `Muro`, `Ajustes`), resolución de estado activo y formato de badge (`99+`), validados con `src/tests/navigation.test.ts`.
+  2. **Dock Inferior 100% Navegación (`MobileBottomDock.tsx`):** Reducción de 8 a 5 botones equitativos (`grid-cols-5`, `min-h-[48px]`) y cambio de visibilidad a `md:hidden` para cerrar la brecha de navegación entre `640px` y `767px`.
+  3. **Utilidades Compactas en `HeaderBar.tsx`:** Eliminación de duplicación de `ThemeToggle` (`icon` en `<sm`, `pill` en `sm+`), botón `Sync` compacto y menú desplegable `⋯` con estado `Webhook OK`, enlace al Bot de Telegram y botón `Bloquear acceso (Lock)` accesible en mobile. Consistencia de navegación extendida a `/analytics`.
+* **ADR-034 (Blindaje Serverless y Arnés Local Multimodal `MULTI-03` a `MULTI-06`):** Se cerraron las 4 tareas pendientes de la arquitectura multimodal:
+  1. **Límites y Timeouts (`src/services/multimodal/limits.ts`):** Validación estricta de buffers (`> 0 bytes` y `<= 10 MB`) y `withAbortTimeout` sobre `AbortSignal.timeout(15000)` aplicados en `gemini.ts`, `audio-parser.ts`, `receipt-parser.ts` y `pdf-parser.ts`, con suite `src/tests/multimodal/limits.test.ts`.
+  2. **Fixtures y Runner CLI Local (`tests/fixtures/multimodal/` + `scripts/test-multimodal.ts`):** Fixtures sintéticos (`audio_sample.ogg`, `ticket_sample.jpg`, `factura_sample.pdf`) y script `npm run test:multimodal` con soporte `--file`, `--all`, `--dry-run` y `--verbose`.
 
 ---
 
@@ -106,12 +113,13 @@
 - [x] Implementación Completa de Fase 13 (`UI-53` a `UI-58` - ADR-031): Esquema SQL (`users.alias`, `tags`, `transaction_tags`), endpoints `/api/users`, `/api/tags`, `/api/transactions/[id]/tags`, componente `<TransactionDetailDrawer />`, `<TagBadge />`, página `/settings` y suite de tests `settings-and-tags.test.ts`.
 - [x] Especificación Técnica de Fase 14: Calculadora de Plan Financiero Standalone en `/plan` (`UI-59` - ADR-032 en `docs/ui/SPEC_FINANCIAL_PLAN_CALCULATOR.md`).
 - [x] Implementación Completa de Fase 14 (`UI-60` a `UI-65` - ADR-032): Motor matemático puro y 10 tests unitarios (`src/services/financial-plan.ts`, `src/services/financial-plan.test.ts`), tabla `financial_plans` en `supabase/schema.sql`, endpoints `GET`/`PUT /api/plan`, tokens Dual Theme + micro-animaciones en `globals.css`, hooks `useAnimatedNumber` y `useFinancialPlan` (Supabase + caché local), componentes en `web/src/components/plan/`, página `/plan` y navegación en `HeaderBar` / `MobileBottomDock`.
+- [x] Especificación e Implementación Completa de Fase 15 (`UI-66` a `UI-69` - ADR-033): Navegación móvil limpia Opción 1 (`MobileBottomDock` de 5 tabs puros en `md:hidden`, `HeaderBar` con utilidades compactas y menú `⋯` incluyendo `Lock`, módulo `src/lib/navigation.ts` y suite `src/tests/navigation.test.ts`).
+- [x] Cierre Integral Multimodal (`MULTI-03` a `MULTI-06` - ADR-034): Límites de 10 MB y `AbortSignal.timeout(15000)` (`src/services/multimodal/limits.ts`), suite `limits.test.ts`, fixtures en `tests/fixtures/multimodal/`, script CLI `scripts/test-multimodal.ts` y comando `npm run test:multimodal`.
 
 ### Pendientes del Roadmap
-- [ ] Tareas Multimodales restantes (`MULTI-03` a `MULTI-06`: Timeouts, fixtures y script CLI).
-- [ ] Backlog Arquitectural pospuesto (`UI-21` a `UI-24`).
+- [ ] Backlog Arquitectural pospuesto (`UI-21` a `UI-24`: Gran Dashboard Fullscreen / Kiosk Mode).
 
 ---
 
 ## 5. Próxima Acción Inmediata
-Ejecutar la migración SQL de `financial_plans` (en `supabase/schema.sql`) en Supabase, realizar commit y PR de la rama `feat/salary-calculator` hacia `dev` para validación en GitHub Actions CI y despliegue en Vercel.
+Revisar cambios en `feat/mobile-nav-and-multimodal`, realizar commit y push hacia GitHub y abrir Pull Request hacia `dev` para ejecutar la validación completa en GitHub Actions CI (`typecheck`, `lint`, `test` y `build`).

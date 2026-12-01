@@ -6,9 +6,9 @@
 
 ## 1. Identificación y Estado de Git
 * **Fecha de corte:** 1 de Diciembre de 2026.
-* **Rama Activa:** `feat/mobile-nav-and-multimodal` (creada a partir de `dev`).
-* **Rama Base:** `dev` (`4900d2d`) | **Rama de Producción:** `origin/master` (`e2e4ce9` — PR #27, Fase 14 desplegada).
-* **Último Commit en `dev`:** `4900d2d` (Merge branch 'feat/salary-calculator' into dev).
+* **Rama Activa:** `feat/per-user-analytics-and-filters` (creada a partir de `dev`).
+* **Rama Base:** `dev` (`c8c2048`) | **Rama de Producción:** `origin/master` (`ac8e5e4` — Fase 15 y Multimodal desplegados).
+* **Último Commit en `dev`:** `c8c2048` (Merge de `feat/mobile-nav-and-multimodal` con CI en verde).
 
 ---
 
@@ -23,7 +23,7 @@
 | **Serverless Webhook (`web/.../webhook`)** |  Listo | Compila en Next.js | Desacoplado de `bot.start()`, compatible con Vercel Serverless. |
 | **Dashboard Frontend (`web/.../page.tsx`)** |  Listo | 0 errores ESLint | Tablas de transacciones, filtros, métricas de balance y gráficos Recharts. |
 | **Autenticación Ligera PIN (`/login`)** |  Listo | 5 tests unitarios | Tokens HMAC-SHA256, cookies httpOnly y middleware Next.js. |
-| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 95/99 tareas completadas (96.0%, 0 pendientes activas, 4 en backlog), verificado con `npm run board`. |
+| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 102/106 tareas completadas (96.2%, 0 pendientes activas, 4 en backlog), verificado con `npm run board`. |
 | **Ingestión Multimodal Bot (`src/bot/`)** |  Listo | 21 tests (unit + int + limits) | Voz, Tickets y PDFs en Telegram + límite 10 MB, `AbortSignal.timeout(15000)`, fixtures y CLI `test:multimodal`. |
 | **Centro de Analítica (`/analytics`)** |  Listo | 4 gráficos Recharts | Cortes mensuales (?month=YYYY-MM), variación MoM, paridad A vs B y Command Center. |
 | **Muro Agyke (`/muro`)** |  Listo | Auditoría Gemini | Desacoplado del Dashboard, filtros de estado/origen y micro-pill interactiva en Header. |
@@ -84,6 +84,10 @@
 * **ADR-034 (Blindaje Serverless y Arnés Local Multimodal `MULTI-03` a `MULTI-06`):** Se cerraron las 4 tareas pendientes de la arquitectura multimodal:
   1. **Límites y Timeouts (`src/services/multimodal/limits.ts`):** Validación estricta de buffers (`> 0 bytes` y `<= 10 MB`) y `withAbortTimeout` sobre `AbortSignal.timeout(15000)` aplicados en `gemini.ts`, `audio-parser.ts`, `receipt-parser.ts` y `pdf-parser.ts`, con suite `src/tests/multimodal/limits.test.ts`.
   2. **Fixtures y Runner CLI Local (`tests/fixtures/multimodal/` + `scripts/test-multimodal.ts`):** Fixtures sintéticos (`audio_sample.ogg`, `ticket_sample.jpg`, `factura_sample.pdf`) y script `npm run test:multimodal` con soporte `--file`, `--all`, `--dry-run` y `--verbose`.
+* **ADR-035 (Arquitectura Genérica Por Usuario `1..N` — Tartas de Clasificación, Filtros y Analítica Multi-Usuario — Fase 16):** Se formalizó e implementó [`docs/ui/SPEC_USER_CLASSIFICATION_DONUTS.md`](./ui/SPEC_USER_CLASSIFICATION_DONUTS.md) (`UI-70` a `UI-76`):
+  1. **Motor Puro Compartido (`src/services/classification-breakdown.ts`):** Cálculo determinista para `1..N` usuarios registrados (tartas por usuario con aclaraciones contextuales, aportes totales, cara a cara 50/50 y serie diaria de interacción), verificado con `src/tests/classification-breakdown.test.ts`.
+  2. **Donuts Independientes por Usuario (`UserClassificationDonutCard.tsx` + `UserClassificationGrid.tsx`):** Reemplazo del Donut único ambiguo en Dashboard (`/`) y Analítica (`/analytics`) por una grilla responsiva con 1 tarjeta interactiva por usuario registrado (respetando `alias` Web).
+  3. **Filtros por Usuario y Generalización `1..N`:** Selector por usuario en `Evolución Acumulada` (`AnalyticsSection.tsx`), filtro rápido por usuario con avatares en `TransactionsTable.tsx`, y generalización multi-usuario (`usersContribution`, `headToHead.users`, `interactionUsers`/`byUser`) en `GET /api/analytics` y `/analytics` conservando retrocompatibilidad total.
 
 ---
 
@@ -115,6 +119,7 @@
 - [x] Implementación Completa de Fase 14 (`UI-60` a `UI-65` - ADR-032): Motor matemático puro y 10 tests unitarios (`src/services/financial-plan.ts`, `src/services/financial-plan.test.ts`), tabla `financial_plans` en `supabase/schema.sql`, endpoints `GET`/`PUT /api/plan`, tokens Dual Theme + micro-animaciones en `globals.css`, hooks `useAnimatedNumber` y `useFinancialPlan` (Supabase + caché local), componentes en `web/src/components/plan/`, página `/plan` y navegación en `HeaderBar` / `MobileBottomDock`.
 - [x] Especificación e Implementación Completa de Fase 15 (`UI-66` a `UI-69` - ADR-033): Navegación móvil limpia Opción 1 (`MobileBottomDock` de 5 tabs puros en `md:hidden`, `HeaderBar` con utilidades compactas y menú `⋯` incluyendo `Lock`, módulo `src/lib/navigation.ts` y suite `src/tests/navigation.test.ts`).
 - [x] Cierre Integral Multimodal (`MULTI-03` a `MULTI-06` - ADR-034): Límites de 10 MB y `AbortSignal.timeout(15000)` (`src/services/multimodal/limits.ts`), suite `limits.test.ts`, fixtures en `tests/fixtures/multimodal/`, script CLI `scripts/test-multimodal.ts` y comando `npm run test:multimodal`.
+- [x] Especificación e Implementación Completa de Fase 16 (`UI-70` a `UI-76` - ADR-035): Arquitectura genérica `1..N` por usuario (`src/services/classification-breakdown.ts`, `UserClassificationDonutCard`, `UserClassificationGrid`, filtro por usuario en `AnalyticsSection` y `TransactionsTable`, y generalización `1..N` en `/api/analytics` y `/analytics`).
 
 ### Pendientes del Roadmap
 - [ ] Backlog Arquitectural pospuesto (`UI-21` a `UI-24`: Gran Dashboard Fullscreen / Kiosk Mode).
@@ -122,4 +127,4 @@
 ---
 
 ## 5. Próxima Acción Inmediata
-Revisar cambios en `feat/mobile-nav-and-multimodal`, realizar commit y push hacia GitHub y abrir Pull Request hacia `dev` para ejecutar la validación completa en GitHub Actions CI (`typecheck`, `lint`, `test` y `build`).
+Realizar commit y push de `feat/per-user-analytics-and-filters` hacia GitHub y abrir Pull Request hacia `dev` para validación completa en GitHub Actions CI (`typecheck`, `lint`, `test` y `build`).

@@ -126,5 +126,16 @@ Este documento desglosa el plan de ejecución atómico para implementar el siste
 - [x] **Tarea UI-68:** Utilidades compactas en `HeaderBar` (`Sync`, `ThemeToggle` único, menú `⋯` con `Bot`, `Webhook OK` y `Lock`) y consistencia en las 5 vistas.
 - [x] **Tarea UI-69:** Tests unitarios de navegación (`src/tests/navigation.test.ts`) y verificación integral responsive + CI.
 
+---
+
+### Fase 16: Arquitectura Genérica Por Usuario (`1..N`) — Tartas de Clasificación, Filtros y Analítica Multi-Usuario (`SPEC_USER_CLASSIFICATION_DONUTS.md`)
+- [x] **Tarea UI-70:** Especificación Técnica de Arquitectura Genérica Por Usuario (`docs/ui/SPEC_USER_CLASSIFICATION_DONUTS.md`).
+- [x] **Tarea UI-71:** Motor Puro Genérico `src/services/classification-breakdown.ts` (`1..N` usuarios: donuts, aportes, 50/50 e interacción temporal) y Suite de Tests Unitarios (`src/tests/classification-breakdown.test.ts`).
+- [x] **Tarea UI-72:** Ampliación de Contratos TypeScript y payload genérico `1..N` en `GET /api/analytics`.
+- [x] **Tarea UI-73:** Componentes Reutilizables `<UserClassificationDonutCard />` y `<UserClassificationGrid />` en Dual Theme.
+- [x] **Tarea UI-74:** Integración en Dashboard (`/`) con Donuts por Usuario y Selector por Usuario en `Evolución Acumulada`.
+- [x] **Tarea UI-75:** Filtro Rápido por Usuario (con avatares dinámicos) en el Libro de Movimientos (`TransactionsTable.tsx`).
+- [x] **Tarea UI-76:** Generalización `1..N` en Analítica Mensual (`/analytics`: Donuts, Paridad, Cara a Cara e Interacción Temporal) y Verificación Integral CI.
+
 
 

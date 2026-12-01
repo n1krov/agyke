@@ -55,7 +55,7 @@ export const UserClassificationDonutCard: React.FC<UserClassificationDonutCardPr
         {/* Card Header with User Identity */}
         <div className="flex items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <UserAvatar name={breakdown.displayName} id={breakdown.userId} size="sm" />
+            <UserAvatar name={breakdown.displayName} size="sm" />
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-semibold font-mono tracking-tight text-[var(--text-primary)] truncate">
                 {breakdown.displayName}

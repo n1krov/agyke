@@ -206,7 +206,7 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                         : 'bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-hover)]'
                     }`}
                   >
-                    <UserAvatar name={u.displayName} id={u.id} size="sm" />
+                    <UserAvatar name={u.displayName} size="sm" />
                     <span>{u.displayName}</span>
                   </button>
                 );

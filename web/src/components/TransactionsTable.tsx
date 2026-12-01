@@ -1,14 +1,15 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Filter, Receipt, Tag as TagIcon, ChevronRight } from 'lucide-react';
+import { Search, Filter, Receipt, Tag as TagIcon, ChevronRight, Users as UsersIcon } from 'lucide-react';
 import { BadgeClassification } from './BadgeClassification';
 import { UserAvatar } from './UserAvatar';
 import { TagBadge } from './TagBadge';
 import { TransactionDetailDrawer } from './TransactionDetailDrawer';
 import { getUserDisplayName } from '../lib/user-display';
-import type { Transaction, ClassificationType, Tag } from '../types/database';
+import type { Transaction, ClassificationType, Tag, User } from '../types/database';
 
 interface TransactionsTableProps {
   transactions: Transaction[];
+  users?: User[];
   allTags?: Tag[];
   currentUserId?: string;
   onUpdateTransactionTags?: (transactionId: string, updatedTags: Tag[]) => void;
@@ -19,14 +20,37 @@ type FilterOption = 'ALL' | ClassificationType;
 
 export const TransactionsTable: React.FC<TransactionsTableProps> = ({
   transactions,
+  users = [],
   allTags = [],
   onUpdateTransactionTags,
   onTagCreated,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<FilterOption>('ALL');
+  const [selectedUserId, setSelectedUserId] = useState<string>('ALL');
   const [selectedTagId, setSelectedTagId] = useState<string>('ALL');
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
+
+  const userOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    users.forEach((u) => {
+      map.set(u.id, getUserDisplayName(u, 'Usuario'));
+    });
+    transactions.forEach((tx) => {
+      if (tx.user_id && !map.has(tx.user_id)) {
+        map.set(tx.user_id, getUserDisplayName(tx.users, 'Usuario'));
+      }
+    });
+    return Array.from(map.entries()).map(([id, displayName]) => ({
+      id,
+      displayName,
+    }));
+  }, [users, transactions]);
+
+  const effectiveSelectedUserId =
+    selectedUserId === 'ALL' || userOptions.some((u) => u.id === selectedUserId)
+      ? selectedUserId
+      : 'ALL';
 
   const selectedTransaction = useMemo(
     () => transactions.find((tx) => tx.id === selectedTxId) || null,
@@ -47,19 +71,22 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
       const matchesFilter =
         selectedFilter === 'ALL' || tx.classification === selectedFilter;
 
+      const matchesUser =
+        effectiveSelectedUserId === 'ALL' || tx.user_id === effectiveSelectedUserId;
+
       const matchesTag =
         selectedTagId === 'ALL' ||
         (tx.tags || []).some((t) => t.id === selectedTagId);
 
-      return matchesSearch && matchesFilter && matchesTag;
+      return matchesSearch && matchesFilter && matchesUser && matchesTag;
     });
-  }, [transactions, searchTerm, selectedFilter, selectedTagId]);
+  }, [transactions, searchTerm, selectedFilter, effectiveSelectedUserId, selectedTagId]);
 
   const FILTERS: { id: FilterOption; label: string }[] = [
     { id: 'ALL', label: 'Todos' },
     { id: '50', label: '50/50' },
     { id: '100', label: 'Favor 100%' },
-    { id: '-100', label: 'Deuda Mía' },
+    { id: '-100', label: 'Deuda Propia' },
     { id: '0', label: 'Personal' },
   ];
 
@@ -75,8 +102,18 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
     }
   };
 
+  const resetAllFilters = () => {
+    setSearchTerm('');
+    setSelectedFilter('ALL');
+    setSelectedUserId('ALL');
+    setSelectedTagId('ALL');
+  };
+
   const hasActiveFilters =
-    Boolean(searchTerm) || selectedFilter !== 'ALL' || selectedTagId !== 'ALL';
+    Boolean(searchTerm) ||
+    selectedFilter !== 'ALL' ||
+    effectiveSelectedUserId !== 'ALL' ||
+    selectedTagId !== 'ALL';
 
   return (
     <>
@@ -137,6 +174,46 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
             </div>
           </div>
 
+          {/* User Filter Bar (generic 1..N registered users) */}
+          {userOptions.length > 0 && (
+            <div className="flex items-center gap-1.5 pt-2.5 border-t border-[var(--border-hairline)] overflow-x-auto pb-1 sm:pb-0 touch-pan-x">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1 mr-1 shrink-0">
+                <UsersIcon className="w-3 h-3" /> Usuario:
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedUserId('ALL')}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition-all whitespace-nowrap cursor-pointer ${
+                  effectiveSelectedUserId === 'ALL'
+                    ? 'bg-[var(--surface-subtle)] border border-[var(--text-primary)] text-[var(--text-primary)] font-semibold'
+                    : 'border border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                Todos
+              </button>
+              {userOptions.map((u) => {
+                const active = effectiveSelectedUserId === u.id;
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    onClick={() =>
+                      setSelectedUserId((prev) => (prev === u.id ? 'ALL' : u.id))
+                    }
+                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono transition-all whitespace-nowrap cursor-pointer ${
+                      active
+                        ? 'bg-[var(--brand-accent)] text-[var(--canvas)] font-semibold shadow-sm'
+                        : 'bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-hover)]'
+                    }`}
+                  >
+                    <UserAvatar name={u.displayName} size="sm" />
+                    <span>{u.displayName}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {/* Tag Filter Bar (visible when tags exist in catalog) */}
           {allTags.length > 0 && (
             <div className="flex items-center gap-1.5 pt-2.5 border-t border-[var(--border-hairline)] overflow-x-auto pb-1 sm:pb-0 touch-pan-x">
@@ -188,11 +265,7 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
               </p>
               {hasActiveFilters && (
                 <button
-                  onClick={() => {
-                    setSearchTerm('');
-                    setSelectedFilter('ALL');
-                    setSelectedTagId('ALL');
-                  }}
+                  onClick={resetAllFilters}
                   className="mt-3 text-xs font-mono text-[var(--text-primary)] underline underline-offset-4 cursor-pointer"
                 >
                   Limpiar filtros
@@ -335,11 +408,7 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                       </p>
                       {hasActiveFilters && (
                         <button
-                          onClick={() => {
-                            setSearchTerm('');
-                            setSelectedFilter('ALL');
-                            setSelectedTagId('ALL');
-                          }}
+                          onClick={resetAllFilters}
                           className="mt-2 text-xs font-mono text-[var(--text-primary)] underline underline-offset-4 cursor-pointer"
                         >
                           Limpiar filtros

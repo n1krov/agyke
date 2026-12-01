@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
   "project": "Agyke",
-  "last_updated": "2026-12-01T09:17:00-03:00",
-  "active_sprint": "Fase 15 - Navegación Móvil Limpia (UI-66 a UI-69) + Hardening y Arnés Multimodal (MULTI-03 a MULTI-06)",
+  "last_updated": "2026-12-01T10:04:00-03:00",
+  "active_sprint": "Fase 16 - Arquitectura Genérica Por Usuario 1..N (UI-70 a UI-76)",
   "summary": {
-    "total": 99,
-    "done": 95,
+    "total": 106,
+    "done": 102,
     "in_progress": 0,
     "pending": 0,
     "backlog": 4
@@ -1531,6 +1531,140 @@
         "src/tests/navigation.test.ts"
       ],
       "completed_at": "2026-12-01T09:17:00-03:00"
+    },
+    {
+      "id": "UI-70",
+      "title": "Especificación Técnica de Gráficos de Tarta por Usuario Registrado (N Usuarios)",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_USER_CLASSIFICATION_DONUTS.md",
+      "dependencies": ["UI-69"],
+      "acceptance_criteria": [
+        "Documentar ambigüedad del donut global y arquitectura genérica 1..N usuarios en SPEC_USER_CLASSIFICATION_DONUTS.md",
+        "Definir contratos UserClassificationSlice, UserClassificationBreakdown y etiquetas contextuales por dueño",
+        "Sincronizar docs/ui/README.md, docs/ui/ROADMAP_UI.md, docs/board.json y docs/STATUS.md"
+      ],
+      "files_to_touch": [
+        "docs/ui/SPEC_USER_CLASSIFICATION_DONUTS.md",
+        "docs/ui/README.md",
+        "docs/ui/ROADMAP_UI.md",
+        "docs/board.json",
+        "docs/STATUS.md"
+      ],
+      "completed_at": "2026-12-01T09:50:00-03:00"
+    },
+    {
+      "id": "UI-71",
+      "title": "Motor Puro Genérico Por Usuario (1..N) y Suite de Tests Unitarios",
+      "domain": "core",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_USER_CLASSIFICATION_DONUTS.md#3-motor-puro-compartido-srcservicesclassification-breakdownts",
+      "dependencies": ["UI-70"],
+      "acceptance_criteria": [
+        "Implementar buildClassificationBreakdownByUser, buildUserContributions, buildSharedHeadToHeadByUser y buildInteractionTimelineByUser en src/services/classification-breakdown.ts para 1..N usuarios",
+        "Resolver alias Web, porcentajes por usuario, aclaraciones contextuales y casos de usuarios sin movimientos o huérfanos",
+        "Crear suite src/tests/classification-breakdown.test.ts validando 1, 2 y 3+ usuarios"
+      ],
+      "files_to_touch": [
+        "src/services/classification-breakdown.ts",
+        "src/tests/classification-breakdown.test.ts"
+      ],
+      "completed_at": "2026-12-01T10:04:00-03:00"
+    },
+    {
+      "id": "UI-72",
+      "title": "Contratos TypeScript y Payload Genérico 1..N en GET /api/analytics",
+      "domain": "web",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_USER_CLASSIFICATION_DONUTS.md#23-generalización-1n-en-analítica-mensual-analytics-y-get-apianalytics",
+      "dependencies": ["UI-71"],
+      "acceptance_criteria": [
+        "Extender src/types/database.ts y web/src/types/database.ts con UserClassificationBreakdown, AnalyticsUserContribution y campos 1..N",
+        "Emitir classificationByUser, usersContribution, headToHead.users e interactionUsers/byUser en web/src/app/api/analytics/route.ts conservando retrocompatibilidad"
+      ],
+      "files_to_touch": [
+        "src/types/database.ts",
+        "web/src/types/database.ts",
+        "web/src/app/api/analytics/route.ts"
+      ],
+      "completed_at": "2026-12-01T10:04:00-03:00"
+    },
+    {
+      "id": "UI-73",
+      "title": "Componentes Reutilizables UserClassificationDonutCard y UserClassificationGrid",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_USER_CLASSIFICATION_DONUTS.md#4-diseño-editorial-y-layout-responsivo-n-usuarios",
+      "dependencies": ["UI-72"],
+      "acceptance_criteria": [
+        "Crear UserClassificationDonutCard con UserAvatar, gauge interactivo independiente por tarjeta y leyenda contextualizada",
+        "Crear UserClassificationGrid con grilla responsiva adaptable a 1, 2 o 3+ usuarios en Dual Theme"
+      ],
+      "files_to_touch": [
+        "web/src/components/UserClassificationDonutCard.tsx",
+        "web/src/components/UserClassificationGrid.tsx"
+      ],
+      "completed_at": "2026-12-01T10:04:00-03:00"
+    },
+    {
+      "id": "UI-74",
+      "title": "Integración de Donuts por Usuario y Selector por Usuario en Evolución Acumulada (Dashboard)",
+      "domain": "web",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_USER_CLASSIFICATION_DONUTS.md#22-filtros-rápidos-por-usuario-en-dashboard-",
+      "dependencies": ["UI-73"],
+      "acceptance_criteria": [
+        "Pasar users desde web/src/app/page.tsx a AnalyticsSection y renderizar UserClassificationGrid",
+        "Añadir selector por usuario (Todos + N usuarios) en Evolución Acumulada recalculando curva, total, promedio y mayor"
+      ],
+      "files_to_touch": [
+        "web/src/app/page.tsx",
+        "web/src/components/AnalyticsSection.tsx"
+      ],
+      "completed_at": "2026-12-01T10:04:00-03:00"
+    },
+    {
+      "id": "UI-75",
+      "title": "Filtro Rápido por Usuario en Libro de Movimientos (TransactionsTable)",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_USER_CLASSIFICATION_DONUTS.md#22-filtros-rápidos-por-usuario-en-dashboard-",
+      "dependencies": ["UI-74"],
+      "acceptance_criteria": [
+        "Añadir barra de chips por usuario con mini UserAvatar en TransactionsTable.tsx (Todos + N usuarios registrados)",
+        "Combinar filtro de usuario con búsqueda, clasificación y etiquetas + botón Limpiar filtros"
+      ],
+      "files_to_touch": [
+        "web/src/components/TransactionsTable.tsx",
+        "web/src/app/page.tsx"
+      ],
+      "completed_at": "2026-12-01T10:04:00-03:00"
+    },
+    {
+      "id": "UI-76",
+      "title": "Generalización 1..N en /analytics (Donuts, Paridad, Cara a Cara e Interacción Temporal) y Verificación CI",
+      "domain": "web",
+      "status": "done",
+      "priority": "p1",
+      "spec_reference": "docs/ui/SPEC_USER_CLASSIFICATION_DONUTS.md#23-generalización-1n-en-analítica-mensual-analytics-y-get-apianalytics",
+      "dependencies": ["UI-73"],
+      "acceptance_criteria": [
+        "Reemplazar donut único global por UserClassificationGrid en web/src/app/analytics/page.tsx",
+        "Generalizar barra Paridad de Aporte, BarChart Cara a Cara (50/50) y LineChart Interacción Temporal a 1..N usuarios con paleta cíclica Dual Theme",
+        "Validar tests unitarios, transpilación y sincronizar docs/STATUS.md y docs/board.json"
+      ],
+      "files_to_touch": [
+        "web/src/app/analytics/page.tsx",
+        "docs/STATUS.md",
+        "docs/board.json"
+      ],
+      "completed_at": "2026-12-01T10:04:00-03:00"
     },
     {
       "id": "MULTI-01",

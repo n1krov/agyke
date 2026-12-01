@@ -75,3 +75,49 @@ export interface GeminiExtractionResult {
   amount: number;
   concept: string;
 }
+
+export interface UserClassificationSlice {
+  key: ClassificationType;
+  name: string;
+  contextHint: string;
+  value: number;
+  count: number;
+  percentage: number;
+}
+
+export interface UserClassificationBreakdown {
+  userId: string;
+  displayName: string;
+  totalAmount: number;
+  transactionsCount: number;
+  items: UserClassificationSlice[];
+}
+
+export interface AnalyticsUserContribution {
+  id: string;
+  name: string;
+  total: number;
+  percentage: number;
+  count: number;
+}
+
+export interface AnalyticsHeadToHeadUser {
+  id: string;
+  name: string;
+  rawPaid: number;
+  percentage: number;
+  count: number;
+}
+
+export interface AnalyticsInteractionUserDay {
+  accum: number;
+  daily: number;
+  count: number;
+}
+
+export interface AnalyticsInteractionUserMeta {
+  id: string;
+  name: string;
+  totalAccum: number;
+  totalCount: number;
+}

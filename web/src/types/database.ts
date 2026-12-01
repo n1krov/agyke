@@ -75,6 +75,14 @@ export interface Balance {
   user_b?: User;
 }
 
+export interface AnalyticsUserContribution {
+  id: string;
+  name: string;
+  total: number;
+  percentage: number;
+  count: number;
+}
+
 export interface AnalyticsKPIs {
   totalGastoMes: number;
   totalGastoMesAnterior: number;
@@ -83,6 +91,7 @@ export interface AnalyticsKPIs {
   deudaGeneradaMes: number;
   aporteUserA: { id: string; name: string; total: number; percentage: number };
   aporteUserB: { id: string; name: string; total: number; percentage: number };
+  usersContribution: AnalyticsUserContribution[];
 }
 
 export interface AnalyticsDailyTimeline {
@@ -125,12 +134,43 @@ export interface AnalyticsHeadToHeadUser {
   count: number;
 }
 
+export interface UserClassificationSlice {
+  key: ClassificationType;
+  name: string;
+  contextHint: string;
+  value: number;
+  count: number;
+  percentage: number;
+}
+
+export interface UserClassificationBreakdown {
+  userId: string;
+  displayName: string;
+  totalAmount: number;
+  transactionsCount: number;
+  items: UserClassificationSlice[];
+}
+
 export interface AnalyticsHeadToHead {
   userA: AnalyticsHeadToHeadUser;
   userB: AnalyticsHeadToHeadUser;
+  users: AnalyticsHeadToHeadUser[];
   totalSharedPaid: number;
   difference: number;
   leaderName: string;
+}
+
+export interface AnalyticsInteractionUserDay {
+  accum: number;
+  daily: number;
+  count: number;
+}
+
+export interface AnalyticsInteractionUserMeta {
+  id: string;
+  name: string;
+  totalAccum: number;
+  totalCount: number;
 }
 
 export interface AnalyticsInteractionTimelineItem {
@@ -142,6 +182,7 @@ export interface AnalyticsInteractionTimelineItem {
   userBDaily: number;
   userACount: number;
   userBCount: number;
+  byUser: Record<string, AnalyticsInteractionUserDay>;
 }
 
 export interface AnalyticsMonthPayload {
@@ -150,9 +191,11 @@ export interface AnalyticsMonthPayload {
   availableMonths: string[];
   kpis: AnalyticsKPIs;
   headToHead: AnalyticsHeadToHead;
+  interactionUsers: AnalyticsInteractionUserMeta[];
   interactionTimeline: AnalyticsInteractionTimelineItem[];
   dailyTimeline: AnalyticsDailyTimeline[];
   classificationBreakdown: AnalyticsClassificationItem[];
+  classificationByUser: UserClassificationBreakdown[];
   dayOfWeekIntensity: AnalyticsDayOfWeekItem[];
   topExpenses: AnalyticsTopExpense[];
 }

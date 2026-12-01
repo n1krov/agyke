@@ -67,4 +67,14 @@ describe('Receipt Parser & Sanitization (Multimodal)', () => {
       process.env.GEMINI_API_KEY = originalKey;
     }
   });
+
+  it('debe rechazar imágenes mayores a 10 MB o vacías antes de llamar a Gemini', async () => {
+    const oversized = await parseReceiptImage(Buffer.alloc(10 * 1024 * 1024 + 1), 'image/jpeg');
+    assert.strictEqual(oversized.success, false);
+    assert.ok(oversized.error?.includes('10 MB'));
+
+    const empty = await parseReceiptImage(Buffer.alloc(0), 'image/jpeg');
+    assert.strictEqual(empty.success, false);
+    assert.ok(empty.error?.includes('vacío'));
+  });
 });

@@ -3,17 +3,17 @@
 ## 1. Fase 1: Arquitectura y Contrato Canónico JSON
 - [x] **Tarea MULTI-1:** Formalizar la interfaz `ExtractedExpenseDraft` en `src/types/database.ts` (o `src/types/multimodal.ts`) con tipado estricto.
 - [x] **Tarea MULTI-2:** Crear validador y sanitizador de esquemas para garantizar que ningún extractor devuelva valores `NaN`, montos negativos o campos fuera de contrato.
-- [ ] **Tarea MULTI-3:** Definir los límites de tiempo de espera (`AbortSignal.timeout`) y tamaño máximo para buffers en memoria.
+- [x] **Tarea MULTI-3:** Definir los límites de tiempo de espera (`AbortSignal.timeout(15000)`) y tamaño máximo para buffers en memoria (10 MB) en `src/services/multimodal/limits.ts`, `src/services/gemini.ts` y los 3 parsers multimodales.
 
 ---
 
 ## 2. Fase 2: Arnés de Pruebas Local y Fixtures (Test-First)
-- [ ] **Tarea MULTI-4:** Crear la carpeta de fixtures `tests/fixtures/multimodal/` con archivos representativos de prueba:
-  - [ ] Audio de voz OGG/Opus (`audio_sample.ogg`).
-  - [ ] Foto de ticket de compra (`ticket_sample.jpg`).
-  - [ ] Factura en PDF (`factura_sample.pdf`).
-- [ ] **Tarea MULTI-5:** Implementar el script CLI `scripts/test-multimodal.ts` para ejecutar inferencias locales directas contra Gemini 1.5 Flash sin bot en vivo.
-- [ ] **Tarea MULTI-6:** Agregar script npm `"test:multimodal": "tsx scripts/test-multimodal.ts"` en `package.json`.
+- [x] **Tarea MULTI-4:** Crear la carpeta de fixtures `tests/fixtures/multimodal/` con archivos representativos de prueba:
+  - [x] Audio de voz OGG/Opus (`audio_sample.ogg`).
+  - [x] Foto de ticket de compra (`ticket_sample.jpg`).
+  - [x] Factura en PDF (`factura_sample.pdf`).
+- [x] **Tarea MULTI-5:** Implementar el script CLI `scripts/test-multimodal.ts` para ejecutar inferencias locales directas contra Gemini (con soporte `--all`, `--dry-run`, `--verbose`) sin bot en vivo.
+- [x] **Tarea MULTI-6:** Agregar script npm `"test:multimodal": "tsx scripts/test-multimodal.ts"` en `package.json`.
 
 ---
 

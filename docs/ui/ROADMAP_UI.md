@@ -118,5 +118,13 @@ Este documento desglosa el plan de ejecución atómico para implementar el siste
 - [x] **Tarea UI-64:** Página Dedicada `/plan` e Integración en Navegación Global (`HeaderBar` y `MobileBottomDock`).
 - [x] **Tarea UI-65:** Limpieza del HTML temporal, Verificación Local (`bun test` + bundle transpile) y Validación Integral de CI.
 
+---
+
+### Fase 15: Navegación Móvil Limpia — Dock de 5 Tabs Puros y Utilidades en Header (`SPEC_MOBILE_NAV_DOCK_AND_HEADER_CLEANUP.md`)
+- [x] **Tarea UI-66:** Especificación Técnica de Navegación Móvil Limpia Opción 1 (`docs/ui/SPEC_MOBILE_NAV_DOCK_AND_HEADER_CLEANUP.md`).
+- [x] **Tarea UI-67:** Refactor de `MobileBottomDock` a grilla equitativa de 5 tabs puros (`md:hidden`), módulo compartido `src/lib/navigation.ts` y limpieza de props.
+- [x] **Tarea UI-68:** Utilidades compactas en `HeaderBar` (`Sync`, `ThemeToggle` único, menú `⋯` con `Bot`, `Webhook OK` y `Lock`) y consistencia en las 5 vistas.
+- [x] **Tarea UI-69:** Tests unitarios de navegación (`src/tests/navigation.test.ts`) y verificación integral responsive + CI.
+
 
 

@@ -68,4 +68,14 @@ describe('PDF Document Parser & Sanitization (Multimodal)', () => {
       process.env.GEMINI_API_KEY = originalKey;
     }
   });
+
+  it('debe rechazar documentos PDF mayores a 10 MB o vacíos antes de llamar a Gemini', async () => {
+    const oversized = await parsePdfDocument(Buffer.alloc(10 * 1024 * 1024 + 1), 'application/pdf');
+    assert.strictEqual(oversized.success, false);
+    assert.ok(oversized.error?.includes('10 MB'));
+
+    const empty = await parsePdfDocument(Buffer.alloc(0), 'application/pdf');
+    assert.strictEqual(empty.success, false);
+    assert.ok(empty.error?.includes('vacío'));
+  });
 });

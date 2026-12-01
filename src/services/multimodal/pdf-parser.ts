@@ -1,5 +1,11 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import type { ExtractedExpenseDraft, MultimodalProcessResponse } from '../../types/multimodal';
+import {
+  GEMINI_REQUEST_TIMEOUT_MS,
+  getCandidateModels,
+  validateMediaBuffer,
+  withAbortTimeout,
+} from './limits';
 
 export const PDF_EXTRACTION_SYSTEM_PROMPT = `
 Eres un analista contable experto en facturas comerciales argentinas (AFIP), comprobantes de transferencias bancarias (Mercado Pago, billeteras virtuales) y liquidaciones de servicios en PDF.
@@ -86,6 +92,17 @@ export async function parsePdfDocument(
 
   addLog(`Iniciando procesamiento de documento PDF (${(pdfBuffer.length / 1024).toFixed(1)} KB)`);
 
+  const bufferValidation = validateMediaBuffer(pdfBuffer, 'documento PDF');
+  if (!bufferValidation.valid) {
+    addLog(`❌ Error de validación: ${bufferValidation.error}`);
+    return {
+      success: false,
+      error: bufferValidation.error,
+      executionTimeMs: Date.now() - startTime,
+      debugLogs
+    };
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     const errorMsg = 'GEMINI_API_KEY no configurada en las variables de entorno';
@@ -98,14 +115,7 @@ export async function parsePdfDocument(
     };
   }
 
-  const CANDIDATE_MODELS = [
-    process.env.GEMINI_MODEL,
-    'gemini-3.5-flash-lite',
-    'gemini-flash-lite-latest',
-    'gemini-3.6-flash',
-    'gemini-3-flash-preview',
-    'gemini-flash-latest'
-  ].filter(Boolean) as string[];
+  const candidateModels = getCandidateModels();
 
   try {
     const genAI = new GoogleGenerativeAI(apiKey);
@@ -122,9 +132,9 @@ export async function parsePdfDocument(
     let lastError: unknown = null;
     let usedModel = '';
 
-    for (const modelName of CANDIDATE_MODELS) {
+    for (const modelName of candidateModels) {
       try {
-        addLog(`Enviando PDF a Gemini Document Parser (Modelo: ${modelName})...`);
+        addLog(`Enviando PDF a Gemini Document Parser (Modelo: ${modelName}, timeout: ${GEMINI_REQUEST_TIMEOUT_MS}ms)...`);
         const model = genAI.getGenerativeModel(
           {
             model: modelName,
@@ -133,10 +143,13 @@ export async function parsePdfDocument(
               temperature: 0.1
             }
           },
-          { timeout: 7000 }
+          { timeout: GEMINI_REQUEST_TIMEOUT_MS }
         );
 
-        const result = await model.generateContent([PDF_EXTRACTION_SYSTEM_PROMPT, mediaPart]);
+        const result = await withAbortTimeout(
+          () => model.generateContent([PDF_EXTRACTION_SYSTEM_PROMPT, mediaPart]),
+          GEMINI_REQUEST_TIMEOUT_MS
+        );
         const response = await result.response;
         rawText = response.text().trim();
         usedModel = modelName;

@@ -164,11 +164,12 @@ export default function Dashboard() {
         </div>
 
         {/* Sección de Analítica y Gráficos */}
-        <AnalyticsSection transactions={transactions} />
+        <AnalyticsSection transactions={transactions} users={users} />
 
         {/* Tabla Interactiva de Transacciones */}
         <TransactionsTable
           transactions={transactions}
+          users={users}
           allTags={tags}
           onUpdateTransactionTags={handleUpdateTransactionTags}
           onTagCreated={handleTagCreated}

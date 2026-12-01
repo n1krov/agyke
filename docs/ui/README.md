@@ -34,5 +34,7 @@ Esta carpeta contiene la documentación oficial, modelado y especificaciones té
    * Integración standalone de la Calculadora de Plan Financiero en `/plan` con motor matemático puro, persistencia híbrida (`Supabase` + `localStorage`), estética Editorial Dual Theme y micro-animaciones.
 14. [`SPEC_MOBILE_NAV_DOCK_AND_HEADER_CLEANUP.md`](./SPEC_MOBILE_NAV_DOCK_AND_HEADER_CLEANUP.md):
    * Refactor de navegación móvil (Opción 1): Dock inferior de 5 tabs puros (`md:hidden`), utilidades compactas y menú `⋯` (`Bot`, `Webhook`, `Lock`) en `HeaderBar`, y eliminación de duplicaciones.
-15. [`ROADMAP_UI.md`](./ROADMAP_UI.md):
+15. [`SPEC_USER_CLASSIFICATION_DONUTS.md`](./SPEC_USER_CLASSIFICATION_DONUTS.md):
+   * Gráficos de tarta (Donut) de clasificación genéricos por usuario registrado (`1..N` usuarios) para eliminar ambigüedad en `Favor 100%`, `Deuda Propia` y `Personal` en Dashboard y `/analytics`.
+16. [`ROADMAP_UI.md`](./ROADMAP_UI.md):
    * Plan de ejecución estructurado en fases atómicas bajo la metodología Spec-Driven Development (SDD).

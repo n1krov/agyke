@@ -13,8 +13,6 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  PieChart,
-  Pie,
   Cell,
 } from 'recharts';
 import {
@@ -30,7 +28,6 @@ import {
   Calculator,
   Inbox,
   SlidersHorizontal,
-  Sparkles,
   Trophy,
   Activity,
 } from 'lucide-react';
@@ -39,13 +36,16 @@ import { BadgeClassification } from '../../components/BadgeClassification';
 import { UserAvatar } from '../../components/UserAvatar';
 import { MobileBottomDock } from '../../components/MobileBottomDock';
 import { ThemeToggle, useTheme } from '../../components/ThemeToggle';
+import { UserClassificationGrid } from '../../components/UserClassificationGrid';
+
+const USER_SERIES_DARK = ['#60A5FA', '#34D399', '#FBBF24', '#A78BFA', '#FB7185', '#22D3EE'];
+const USER_SERIES_LIGHT = ['#2563EB', '#059669', '#D97706', '#7C3AED', '#E11D48', '#0891B2'];
 
 export default function AnalyticsPage() {
   const [data, setData] = useState<AnalyticsMonthPayload | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedMonth, setSelectedMonth] = useState<string>('');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-  const [activeDonutIndex, setActiveDonutIndex] = useState<number | null>(null);
 
   const { theme } = useTheme();
   const isDark = theme === 'dark';
@@ -133,52 +133,71 @@ export default function AnalyticsPage() {
     return `$ ${val.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
   };
 
-  const headToHeadData = useMemo(() => {
+  const contributions = useMemo(() => {
     if (!data) return [];
-    if (data.headToHead) {
-      return [
-        {
-          name: data.headToHead.userA.name,
-          rawPaid: data.headToHead.userA.rawPaid,
-          percentage: data.headToHead.userA.percentage,
-          count: data.headToHead.userA.count,
-          color: isDark ? '#93C5FD' : '#2563EB',
-          isLeader: data.headToHead.leaderName === data.headToHead.userA.name,
-        },
-        {
-          name: data.headToHead.userB.name,
-          rawPaid: data.headToHead.userB.rawPaid,
-          percentage: data.headToHead.userB.percentage,
-          count: data.headToHead.userB.count,
-          color: isDark ? '#6EE7B7' : '#059669',
-          isLeader: data.headToHead.leaderName === data.headToHead.userB.name,
-        },
-      ];
-    }
-    return [
-      {
-        name: data.kpis.aporteUserA.name,
-        rawPaid: data.kpis.aporteUserA.total,
-        percentage: data.kpis.aporteUserA.percentage,
-        count: 0,
-        color: isDark ? '#93C5FD' : '#2563EB',
-        isLeader: false,
-      },
-      {
-        name: data.kpis.aporteUserB.name,
-        rawPaid: data.kpis.aporteUserB.total,
-        percentage: data.kpis.aporteUserB.percentage,
-        count: 0,
-        color: isDark ? '#6EE7B7' : '#059669',
-        isLeader: false,
-      },
-    ];
+    const palette = isDark ? USER_SERIES_DARK : USER_SERIES_LIGHT;
+    const rows =
+      data.kpis.usersContribution && data.kpis.usersContribution.length > 0
+        ? data.kpis.usersContribution
+        : [
+            { ...data.kpis.aporteUserA, count: 0 },
+            { ...data.kpis.aporteUserB, count: 0 },
+          ];
+    return rows.map((u, idx) => ({
+      ...u,
+      color: palette[idx % palette.length],
+    }));
   }, [data, isDark]);
 
-  const activeDonutItem =
-    activeDonutIndex !== null && data?.classificationBreakdown[activeDonutIndex]
-      ? data.classificationBreakdown[activeDonutIndex]
-      : null;
+  const headToHeadData = useMemo(() => {
+    if (!data) return [];
+    const palette = isDark ? USER_SERIES_DARK : USER_SERIES_LIGHT;
+    const rows =
+      data.headToHead?.users && data.headToHead.users.length > 0
+        ? data.headToHead.users
+        : data.headToHead
+          ? [data.headToHead.userA, data.headToHead.userB]
+          : [];
+
+    return rows.map((u, idx) => ({
+      id: u.id,
+      name: u.name,
+      rawPaid: u.rawPaid,
+      percentage: u.percentage,
+      count: u.count,
+      color: palette[idx % palette.length],
+      isLeader: data.headToHead?.leaderName === u.name,
+    }));
+  }, [data, isDark]);
+
+  const interactionSeries = useMemo(() => {
+    if (!data) return [];
+    const palette = isDark ? USER_SERIES_DARK : USER_SERIES_LIGHT;
+    const users =
+      data.interactionUsers && data.interactionUsers.length > 0
+        ? data.interactionUsers
+        : [];
+    return users.map((u, idx) => ({
+      ...u,
+      dataKey: `u_${u.id}`,
+      color: palette[idx % palette.length],
+    }));
+  }, [data, isDark]);
+
+  const interactionChartData = useMemo(() => {
+    if (!data?.interactionTimeline) return [];
+    return data.interactionTimeline.map((row) => {
+      const flat: Record<string, number | string | AnalyticsInteractionTimelineItem> = {
+        day: row.day,
+        date: row.date,
+        __raw: row,
+      };
+      for (const series of interactionSeries) {
+        flat[series.dataKey] = row.byUser?.[series.id]?.accum ?? 0;
+      }
+      return flat;
+    });
+  }, [data, interactionSeries]);
 
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] relative selection:bg-neutral-800 selection:text-white dark:selection:bg-neutral-200 dark:selection:text-neutral-900 pb-28 md:pb-16 transition-colors">
@@ -347,34 +366,44 @@ export default function AnalyticsPage() {
                 </div>
               </div>
 
-              {/* KPI 2: Paridad de Desembolso A vs B */}
+              {/* KPI 2: Paridad de Desembolso (Genérico 1..N usuarios) */}
               <div className="hairline-card rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 transition-colors">
                 <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
                   Paridad de Aporte
                 </span>
 
                 <div>
-                  <div className="flex items-baseline justify-between text-xs font-mono font-medium text-[var(--text-primary)] mb-1.5">
-                    <span className="truncate">{data.kpis.aporteUserA.name}: {data.kpis.aporteUserA.percentage}%</span>
-                    <span className="truncate">{data.kpis.aporteUserB.name}: {data.kpis.aporteUserB.percentage}%</span>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs font-mono font-medium text-[var(--text-primary)] mb-1.5">
+                    {contributions.map((u) => (
+                      <span key={u.id} className="inline-flex items-center gap-1 truncate">
+                        <span
+                          className="w-1.5 h-1.5 rounded-full shrink-0"
+                          style={{ backgroundColor: u.color }}
+                        />
+                        <span className="truncate">
+                          {u.name}: {u.percentage}%
+                        </span>
+                      </span>
+                    ))}
                   </div>
 
-                  {/* Micro Barra Bicolor */}
+                  {/* Micro Barra Multicolor 1..N */}
                   <div className="w-full h-2 rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)] flex overflow-hidden">
-                    <div
-                      className="h-full bg-blue-500 transition-all duration-500"
-                      style={{ width: `${data.kpis.aporteUserA.percentage}%` }}
-                      title={`${data.kpis.aporteUserA.name}: ${formatARS(data.kpis.aporteUserA.total)}`}
-                    />
-                    <div
-                      className="h-full bg-emerald-500 transition-all duration-500"
-                      style={{ width: `${data.kpis.aporteUserB.percentage}%` }}
-                      title={`${data.kpis.aporteUserB.name}: ${formatARS(data.kpis.aporteUserB.total)}`}
-                    />
+                    {contributions.map((u) => (
+                      <div
+                        key={u.id}
+                        className="h-full transition-all duration-500"
+                        style={{
+                          width: `${u.percentage}%`,
+                          backgroundColor: u.color,
+                        }}
+                        title={`${u.name}: ${formatARS(u.total)}`}
+                      />
+                    ))}
                   </div>
 
                   <span className="text-[10px] font-mono text-[var(--text-muted)] mt-1.5 block truncate">
-                    Desembolso real compartido
+                    Participación por usuario registrado
                   </span>
                 </div>
               </div>
@@ -594,7 +623,7 @@ export default function AnalyticsPage() {
                 </div>
               </div>
 
-              {/* Gráfico 3: Interacción con Agyke en el Tiempo (Doble Línea Temporal) */}
+              {/* Gráfico 3: Interacción con Agyke en el Tiempo (Genérico 1..N Líneas) */}
               <div className="lg:col-span-2 hairline-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between transition-colors">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                   <div>
@@ -605,35 +634,32 @@ export default function AnalyticsPage() {
                       </h2>
                     </div>
                     <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                      Volumen acumulado de dinero cargado por usuario sin importar clasificación (días 1 al fin de mes)
+                      Volumen acumulado de dinero cargado por usuario registrado sin importar clasificación (días 1 al fin de mes)
                     </p>
                   </div>
 
-                  {/* Leyenda con Totales Finales Acumulados */}
-                  {data.interactionTimeline && data.interactionTimeline.length > 0 && (
-                    <div className="flex items-center gap-3 text-xs font-mono">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: isDark ? '#93C5FD' : '#2563EB' }} />
-                        <span className="text-[var(--text-secondary)]">{data.headToHead?.userA.name || 'Usuario A'}:</span>
-                        <span className="font-bold tabular-nums text-[var(--text-primary)]">
-                          {formatARS(data.interactionTimeline[data.interactionTimeline.length - 1].userAAccum)}
-                        </span>
-                      </div>
-                      <span className="text-[var(--border-hairline)]">|</span>
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: isDark ? '#6EE7B7' : '#059669' }} />
-                        <span className="text-[var(--text-secondary)]">{data.headToHead?.userB.name || 'Usuario B'}:</span>
-                        <span className="font-bold tabular-nums text-[var(--text-primary)]">
-                          {formatARS(data.interactionTimeline[data.interactionTimeline.length - 1].userBAccum)}
-                        </span>
-                      </div>
+                  {/* Leyenda con Totales Finales Acumulados (1..N usuarios) */}
+                  {interactionSeries.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-mono">
+                      {interactionSeries.map((series) => (
+                        <div key={series.id} className="flex items-center gap-1.5">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
+                            style={{ backgroundColor: series.color }}
+                          />
+                          <span className="text-[var(--text-secondary)]">{series.name}:</span>
+                          <span className="font-bold tabular-nums text-[var(--text-primary)]">
+                            {formatARS(series.totalAccum)}
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
 
                 <div className="h-64 sm:h-72 w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={data.interactionTimeline || []} margin={{ top: 10, right: 15, left: -15, bottom: 0 }}>
+                    <LineChart data={interactionChartData} margin={{ top: 10, right: 15, left: -15, bottom: 0 }}>
                       <XAxis
                         dataKey="day"
                         stroke={isDark ? '#6B7280' : '#868C98'}
@@ -655,180 +681,71 @@ export default function AnalyticsPage() {
                       <Tooltip
                         content={({ active, payload }) => {
                           if (active && payload && payload.length) {
-                            const p = payload[0].payload as AnalyticsInteractionTimelineItem;
-                            const nameA = data.headToHead?.userA.name || 'Usuario A';
-                            const nameB = data.headToHead?.userB.name || 'Usuario B';
+                            const raw = payload[0].payload?.__raw as AnalyticsInteractionTimelineItem | undefined;
+                            if (!raw) return null;
                             return (
                               <div className="p-3.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] text-xs shadow-lg space-y-2 font-mono">
                                 <p className="font-semibold text-[var(--text-primary)] border-b border-[var(--border-hairline)] pb-1">
-                                  {p.date}
+                                  {raw.date}
                                 </p>
-                                <div className="space-y-1">
-                                  <div className="flex items-center justify-between gap-4">
-                                    <span className="flex items-center gap-1.5 font-medium" style={{ color: isDark ? '#93C5FD' : '#2563EB' }}>
-                                      <span className="w-2 h-2 rounded-full bg-current inline-block" />
-                                      {nameA}:
-                                    </span>
-                                    <span className="font-bold tabular-nums text-[var(--text-primary)]">
-                                      {formatARS(p.userAAccum)}
-                                    </span>
-                                  </div>
-                                  <p className="text-[10px] text-[var(--text-muted)] pl-3.5">
-                                    Carga del día: +{formatARS(p.userADaily)} ({p.userACount} {p.userACount === 1 ? 'movimiento' : 'movimientos'})
-                                  </p>
-                                </div>
-                                <div className="space-y-1">
-                                  <div className="flex items-center justify-between gap-4">
-                                    <span className="flex items-center gap-1.5 font-medium" style={{ color: isDark ? '#6EE7B7' : '#059669' }}>
-                                      <span className="w-2 h-2 rounded-full bg-current inline-block" />
-                                      {nameB}:
-                                    </span>
-                                    <span className="font-bold tabular-nums text-[var(--text-primary)]">
-                                      {formatARS(p.userBAccum)}
-                                    </span>
-                                  </div>
-                                  <p className="text-[10px] text-[var(--text-muted)] pl-3.5">
-                                    Carga del día: +{formatARS(p.userBDaily)} ({p.userBCount} {p.userBCount === 1 ? 'movimiento' : 'movimientos'})
-                                  </p>
-                                </div>
+                                {interactionSeries.map((series) => {
+                                  const stats = raw.byUser?.[series.id] || { accum: 0, daily: 0, count: 0 };
+                                  return (
+                                    <div key={series.id} className="space-y-0.5">
+                                      <div className="flex items-center justify-between gap-4">
+                                        <span
+                                          className="flex items-center gap-1.5 font-medium"
+                                          style={{ color: series.color }}
+                                        >
+                                          <span className="w-2 h-2 rounded-full bg-current inline-block" />
+                                          {series.name}:
+                                        </span>
+                                        <span className="font-bold tabular-nums text-[var(--text-primary)]">
+                                          {formatARS(stats.accum)}
+                                        </span>
+                                      </div>
+                                      <p className="text-[10px] text-[var(--text-muted)] pl-3.5">
+                                        Carga del día: +{formatARS(stats.daily)} ({stats.count}{' '}
+                                        {stats.count === 1 ? 'movimiento' : 'movimientos'})
+                                      </p>
+                                    </div>
+                                  );
+                                })}
                               </div>
                             );
                           }
                           return null;
                         }}
                       />
-                      <Line
-                        type="monotone"
-                        dataKey="userAAccum"
-                        name={data.headToHead?.userA.name || 'Usuario A'}
-                        stroke={isDark ? '#93C5FD' : '#2563EB'}
-                        strokeWidth={2.5}
-                        dot={false}
-                        activeDot={{ r: 5 }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="userBAccum"
-                        name={data.headToHead?.userB.name || 'Usuario B'}
-                        stroke={isDark ? '#6EE7B7' : '#059669'}
-                        strokeWidth={2.5}
-                        dot={false}
-                        activeDot={{ r: 5 }}
-                      />
+                      {interactionSeries.map((series) => (
+                        <Line
+                          key={series.id}
+                          type="monotone"
+                          dataKey={series.dataKey}
+                          name={series.name}
+                          stroke={series.color}
+                          strokeWidth={2.5}
+                          dot={false}
+                          activeDot={{ r: 5 }}
+                        />
+                      ))}
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
               </div>
 
-              {/* Gráfico 3: Donut de Clasificaciones del Mes */}
-              <div className="hairline-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between transition-colors">
-                <div className="flex items-center justify-between mb-2">
-                  <div>
-                    <h2 className="text-sm sm:text-base font-semibold font-mono uppercase tracking-wider text-[var(--text-primary)]">
-                      Por Clasificación
-                    </h2>
-                    <p className="text-xs text-[var(--text-muted)]">Distribución contable en {data.monthLabel}</p>
-                  </div>
-                </div>
-
-                <div className="relative h-44 w-full flex items-center justify-center my-1">
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10 select-none">
-                    <div className="flex flex-col items-center justify-center text-center font-mono">
-                      {activeDonutItem ? (
-                        <div>
-                          <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                            {activeDonutItem.name}
-                          </span>
-                          <span className="block text-base sm:text-lg font-bold text-[var(--text-primary)] tabular-nums">
-                            {formatARS(activeDonutItem.value)}
-                          </span>
-                          <span className="text-[10px] text-[var(--text-muted)]">
-                            {activeDonutItem.percentage}%
-                          </span>
-                        </div>
-                      ) : (
-                        <div>
-                          <span className="block text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
-                            TOTAL MES
-                          </span>
-                          <span className="block text-base sm:text-lg font-bold text-[var(--text-primary)] tabular-nums">
-                            {formatARS(data.kpis.totalGastoMes)}
-                          </span>
-                          <span className="block text-[10px] text-[var(--text-muted)]">
-                            {data.kpis.transaccionesCount} txs
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={data.classificationBreakdown}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={54}
-                        outerRadius={72}
-                        paddingAngle={3}
-                        dataKey="value"
-                        onClick={(_: unknown, index: number) =>
-                          setActiveDonutIndex((prev) => (prev === index ? null : index))
-                        }
-                        onMouseEnter={(_: unknown, index: number) => setActiveDonutIndex(index)}
-                        onMouseLeave={() => setActiveDonutIndex(null)}
-                      >
-                        {data.classificationBreakdown.map((entry, index) => {
-                          const isHovered = activeDonutIndex === index;
-                          return (
-                            <Cell
-                              key={`cell-${index}`}
-                              fill={entry.color}
-                              stroke="var(--surface)"
-                              strokeWidth={2}
-                              className="transition-opacity hover:opacity-80"
-                            />
-                          );
-                        })}
-                      </Pie>
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-
-                {/* Desglose List */}
-                <div className="space-y-1 mt-2 pt-2 border-t border-[var(--border-hairline)]">
-                  {data.classificationBreakdown.map((item, index) => {
-                    const isHovered = activeDonutIndex === index;
-                    return (
-                      <div
-                        key={item.key}
-                        onClick={() => setActiveDonutIndex((prev) => (prev === index ? null : index))}
-                        onMouseEnter={() => setActiveDonutIndex(index)}
-                        onMouseLeave={() => setActiveDonutIndex(null)}
-                        className={`min-h-[36px] flex items-center justify-between p-1.5 rounded-lg border transition-all cursor-pointer font-mono text-xs ${
-                          isHovered
-                            ? 'bg-[var(--surface-subtle)] border-[var(--border-hover)]'
-                            : 'border-transparent hover:bg-[var(--surface-subtle)]/50'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
-                          <span className="text-[var(--text-secondary)] font-medium">{item.name}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-[var(--text-primary)] tabular-nums">{formatARS(item.value)}</span>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-muted)]">
-                            {item.percentage}%
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+              {/* Gráficos de Tarta (Donut) Genéricos por Usuario Registrado */}
+              <div className="lg:col-span-2">
+                <UserClassificationGrid
+                  breakdowns={data.classificationByUser || []}
+                  subtitle={`Distribución contable en ${data.monthLabel}`}
+                  title="Por Clasificación · Por Usuario"
+                  description={`Desglose individual de cada usuario registrado durante ${data.monthLabel}`}
+                />
               </div>
 
               {/* Gráfico 4: Intensidad por Día de la Semana */}
-              <div className="hairline-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between transition-colors">
+              <div className="lg:col-span-2 hairline-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between transition-colors">
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <h2 className="text-sm sm:text-base font-semibold font-mono uppercase tracking-wider text-[var(--text-primary)]">

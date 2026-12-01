@@ -1,12 +1,17 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getUserDisplayName } from '@/lib/user-display';
+import {
+  buildClassificationBreakdownByUser,
+  buildInteractionTimelineByUser,
+  buildSharedHeadToHeadByUser,
+  buildUserContributions,
+} from '@/shared/services/classification-breakdown';
 import type {
   ClassificationType,
   AnalyticsMonthPayload,
   AnalyticsKPIs,
   AnalyticsHeadToHead,
-  AnalyticsInteractionTimelineItem,
   AnalyticsDailyTimeline,
   AnalyticsClassificationItem,
   AnalyticsDayOfWeekItem,
@@ -24,22 +29,22 @@ export const dynamic = 'force-dynamic';
 
 const MONTH_NAMES_ES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ];
 
 const MONTH_SHORT_ES = [
   'ene', 'feb', 'mar', 'abr', 'may', 'jun',
-  'jul', 'ago', 'sep', 'oct', 'nov', 'dic'
+  'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
 ];
 
 const DAY_NAMES_ORDER = [
-  'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'
+  'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo',
 ];
 
 const CLASSIFICATION_LABELS: Record<ClassificationType, string> = {
   '50': '50/50 Mitad',
   '100': 'Favor 100%',
-  '-100': 'Deuda Mía',
+  '-100': 'Deuda Propia',
   '0': 'Personal',
 };
 
@@ -80,6 +85,7 @@ export async function GET(request: Request) {
 
     const daysInMonth = new Date(year, monthNum, 0).getDate();
     const monthLabel = `${MONTH_NAMES_ES[monthNum - 1]} ${year}`;
+    const monthShort = MONTH_SHORT_ES[monthNum - 1];
 
     // Consultas concurrentes a Supabase
     const [usersRes, currentTxRes, prevTxRes, allDatesRes] = await Promise.all([
@@ -98,7 +104,7 @@ export async function GET(request: Request) {
       supabase
         .from('transactions')
         .select('created_at')
-        .order('created_at', { ascending: false })
+        .order('created_at', { ascending: false }),
     ]);
 
     if (usersRes.error) throw usersRes.error;
@@ -135,65 +141,51 @@ export async function GET(request: Request) {
     const userAName = getUserDisplayName(userA, 'Usuario A');
     const userBName = getUserDisplayName(userB, 'Usuario B');
 
-    let totalUserA = 0;
-    let totalUserB = 0;
     let deudaGeneradaMes = 0;
-
-    let rawPaidUserA = 0;
-    let countSharedUserA = 0;
-    let rawPaidUserB = 0;
-    let countSharedUserB = 0;
-
     currentTxData.forEach((t) => {
-      const amount = Number(t.amount);
       const impact = Number(t.debt_impact);
-
       if (t.user_id === userA.id) {
-        totalUserA += amount;
         deudaGeneradaMes += impact;
-        if (t.classification === '50') {
-          rawPaidUserA += amount;
-          countSharedUserA += 1;
-        }
       } else if (t.user_id === userB.id) {
-        totalUserB += amount;
         deudaGeneradaMes -= impact;
-        if (t.classification === '50') {
-          rawPaidUserB += amount;
-          countSharedUserB += 1;
-        }
       }
     });
 
-    const totalSharedPaid = rawPaidUserA + rawPaidUserB;
-    const pctSharedUserA = totalSharedPaid > 0 ? Math.round((rawPaidUserA / totalSharedPaid) * 100) : 0;
-    const pctSharedUserB = totalSharedPaid > 0 ? Math.round((rawPaidUserB / totalSharedPaid) * 100) : 0;
-    const diffShared = Math.abs(rawPaidUserA - rawPaidUserB);
-    const leaderName =
-      rawPaidUserA > rawPaidUserB
-        ? userAName
-        : rawPaidUserB > rawPaidUserA
-        ? userBName
-        : 'Empate';
+    // Métricas genéricas 1..N usuarios
+    const usersContribution = buildUserContributions(usersData, currentTxData);
+    const sharedHeadToHead = buildSharedHeadToHeadByUser(usersData, currentTxData);
+    const classificationByUser = buildClassificationBreakdownByUser(usersData, currentTxData);
+    const { interactionUsers, interactionTimeline } = buildInteractionTimelineByUser(
+      usersData,
+      currentTxData,
+      daysInMonth,
+      monthShort
+    );
+
+    const contribA = usersContribution.find((u) => u.id === userA.id);
+    const contribB = usersContribution.find((u) => u.id === userB.id);
+    const h2hA = sharedHeadToHead.users.find((u) => u.id === userA.id);
+    const h2hB = sharedHeadToHead.users.find((u) => u.id === userB.id);
 
     const headToHead: AnalyticsHeadToHead = {
-      userA: {
+      userA: h2hA || {
         id: userA.id,
         name: userAName,
-        rawPaid: rawPaidUserA,
-        percentage: pctSharedUserA,
-        count: countSharedUserA,
+        rawPaid: 0,
+        percentage: 0,
+        count: 0,
       },
-      userB: {
+      userB: h2hB || {
         id: userB.id,
         name: userBName,
-        rawPaid: rawPaidUserB,
-        percentage: pctSharedUserB,
-        count: countSharedUserB,
+        rawPaid: 0,
+        percentage: 0,
+        count: 0,
       },
-      totalSharedPaid,
-      difference: diffShared,
-      leaderName,
+      users: sharedHeadToHead.users,
+      totalSharedPaid: sharedHeadToHead.totalSharedPaid,
+      difference: sharedHeadToHead.difference,
+      leaderName: sharedHeadToHead.leaderName,
     };
 
     const kpis: AnalyticsKPIs = {
@@ -205,78 +197,50 @@ export async function GET(request: Request) {
       aporteUserA: {
         id: userA.id,
         name: userAName,
-        total: totalUserA,
-        percentage: totalGastoMes > 0 ? Math.round((totalUserA / totalGastoMes) * 100) : 0,
+        total: contribA?.total ?? 0,
+        percentage: contribA?.percentage ?? 0,
       },
       aporteUserB: {
         id: userB.id,
         name: userBName,
-        total: totalUserB,
-        percentage: totalGastoMes > 0 ? Math.round((totalUserB / totalGastoMes) * 100) : 0,
+        total: contribB?.total ?? 0,
+        percentage: contribB?.percentage ?? 0,
       },
+      usersContribution,
     };
 
-    // Línea de tiempo diaria y serie de interacción por usuario (días 1 al fin de mes)
+    // Línea de tiempo diaria global (días 1 al fin de mes)
     const dailyMap: Record<number, { monto: number; count: number }> = {};
-    const interactionDailyMap: Record<number, { userADaily: number; userBDaily: number; userACount: number; userBCount: number }> = {};
-
     for (let d = 1; d <= daysInMonth; d++) {
       dailyMap[d] = { monto: 0, count: 0 };
-      interactionDailyMap[d] = { userADaily: 0, userBDaily: 0, userACount: 0, userBCount: 0 };
     }
 
     currentTxData.forEach((t) => {
       const txDate = new Date(t.created_at);
-      const day = txDate.getDate();
+      const day = txDate.getUTCDate();
       const amount = Number(t.amount);
 
       if (dailyMap[day]) {
         dailyMap[day].monto += amount;
         dailyMap[day].count += 1;
       }
-
-      if (interactionDailyMap[day]) {
-        if (t.user_id === userA.id) {
-          interactionDailyMap[day].userADaily += amount;
-          interactionDailyMap[day].userACount += 1;
-        } else if (t.user_id === userB.id) {
-          interactionDailyMap[day].userBDaily += amount;
-          interactionDailyMap[day].userBCount += 1;
-        }
-      }
     });
 
     let runningAccum = 0;
-    let runningUserA = 0;
-    let runningUserB = 0;
     const dailyTimeline: AnalyticsDailyTimeline[] = [];
-    const interactionTimeline: AnalyticsInteractionTimelineItem[] = [];
 
     for (let d = 1; d <= daysInMonth; d++) {
       runningAccum += dailyMap[d].monto;
       dailyTimeline.push({
         day: d,
-        date: `${d} ${MONTH_SHORT_ES[monthNum - 1]}`,
+        date: `${d} ${monthShort}`,
         monto: dailyMap[d].monto,
         acumulado: runningAccum,
         count: dailyMap[d].count,
       });
-
-      runningUserA += interactionDailyMap[d].userADaily;
-      runningUserB += interactionDailyMap[d].userBDaily;
-      interactionTimeline.push({
-        day: d,
-        date: `${d} ${MONTH_SHORT_ES[monthNum - 1]}`,
-        userAAccum: runningUserA,
-        userBAccum: runningUserB,
-        userADaily: interactionDailyMap[d].userADaily,
-        userBDaily: interactionDailyMap[d].userBDaily,
-        userACount: interactionDailyMap[d].userACount,
-        userBCount: interactionDailyMap[d].userBCount,
-      });
     }
 
-    // Desglose por clasificación del mes
+    // Desglose global por clasificación (preservado por retrocompatibilidad)
     const classCounts: Record<ClassificationType, { total: number; count: number }> = {
       '50': { total: 0, count: 0 },
       '100': { total: 0, count: 0 },
@@ -318,7 +282,6 @@ export async function GET(request: Request) {
 
     currentTxData.forEach((t) => {
       const d = new Date(t.created_at);
-      // getDay: 0 = Domingo, 1 = Lunes, ..., 6 = Sábado
       const dayIndex = d.getDay();
       const mappedName =
         dayIndex === 0
@@ -362,9 +325,11 @@ export async function GET(request: Request) {
       availableMonths,
       kpis,
       headToHead,
+      interactionUsers,
       interactionTimeline,
       dailyTimeline,
       classificationBreakdown,
+      classificationByUser,
       dayOfWeekIntensity,
       topExpenses,
     };

@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useMemo, useState } from 'react';
 import {
   AreaChart,
@@ -6,46 +8,73 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
 } from 'recharts';
-import { TrendingUp, PieChart as PieIcon } from 'lucide-react';
-import type { Transaction, ClassificationType } from '../types/database';
+import { TrendingUp } from 'lucide-react';
+import {
+  buildClassificationBreakdownByUser,
+  resolveUserDisplayName,
+} from '@/shared/services/classification-breakdown';
+import type { Transaction, User } from '../types/database';
 import { useTheme } from './ThemeToggle';
+import { UserClassificationGrid } from './UserClassificationGrid';
 
 interface AnalyticsSectionProps {
   transactions: Transaction[];
+  users?: User[];
 }
 
-const PIE_LABELS: Record<ClassificationType, string> = {
-  '50': '50/50 Mitad',
-  '100': 'Favor 100%',
-  '-100': 'Deuda Mía',
-  '0': 'Personal',
-};
-
-export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({ transactions }) => {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({
+  transactions,
+  users = [],
+}) => {
+  const [selectedUserId, setSelectedUserId] = useState<string>('ALL');
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
-  const PIE_COLORS: Record<ClassificationType, string> = useMemo(() => ({
-    '50': isDark ? '#60A5FA' : '#2563EB',
-    '100': isDark ? '#34D399' : '#059669',
-    '-100': isDark ? '#F87171' : '#DC2626',
-    '0': isDark ? '#9CA3AF' : '#64748B',
-  }), [isDark]);
+  // Desglose genérico por usuario registrado (1..N)
+  const classificationByUser = useMemo(
+    () => buildClassificationBreakdownByUser(users, transactions),
+    [users, transactions]
+  );
 
-  // Total acumulado general
+  // Lista ordenada de usuarios para el filtro de Evolución Acumulada
+  const userFilterOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    users.forEach((u) => {
+      map.set(u.id, resolveUserDisplayName(u));
+    });
+    transactions.forEach((tx) => {
+      if (tx.user_id && !map.has(tx.user_id)) {
+        map.set(tx.user_id, resolveUserDisplayName(tx.users));
+      }
+    });
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, [users, transactions]);
+
+  const effectiveSelectedUserId =
+    selectedUserId === 'ALL' || userFilterOptions.some((u) => u.id === selectedUserId)
+      ? selectedUserId
+      : 'ALL';
+
+  const filteredTransactions = useMemo(() => {
+    if (effectiveSelectedUserId === 'ALL') return transactions;
+    return transactions.filter((tx) => tx.user_id === effectiveSelectedUserId);
+  }, [transactions, effectiveSelectedUserId]);
+
+  const activeUserName = useMemo(() => {
+    if (effectiveSelectedUserId === 'ALL') return null;
+    return userFilterOptions.find((u) => u.id === effectiveSelectedUserId)?.name || null;
+  }, [effectiveSelectedUserId, userFilterOptions]);
+
+  // Total acumulado para el filtro activo
   const totalSpent = useMemo(() => {
-    return transactions.reduce((acc, tx) => acc + Number(tx.amount), 0);
-  }, [transactions]);
+    return filteredTransactions.reduce((acc, tx) => acc + Number(tx.amount), 0);
+  }, [filteredTransactions]);
 
   // Datos temporales para el AreaChart
   const timelineData = useMemo(() => {
-    if (!transactions.length) return [];
-    const sorted = [...transactions].sort(
+    if (!filteredTransactions.length) return [];
+    const sorted = [...filteredTransactions].sort(
       (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
     );
 
@@ -58,71 +87,82 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({ transactions
         monto: Number(tx.amount),
         acumulado: runningTotal,
         concepto: tx.concept || 'Gasto',
+        usuario: resolveUserDisplayName(tx.users),
       };
     });
-  }, [transactions]);
+  }, [filteredTransactions]);
 
   // Estadísticas del AreaChart
   const areaStats = useMemo(() => {
-    if (!transactions.length) return { max: 0, avg: 0 };
-    const amounts = transactions.map((t) => Number(t.amount));
+    if (!filteredTransactions.length) return { max: 0, avg: 0 };
+    const amounts = filteredTransactions.map((t) => Number(t.amount));
     const max = Math.max(...amounts);
-    const avg = Math.round(totalSpent / transactions.length);
+    const avg = Math.round(totalSpent / filteredTransactions.length);
     return { max, avg };
-  }, [transactions, totalSpent]);
-
-  // Datos para el DonutChart de clasificaciones con conteos y porcentajes
-  const pieData = useMemo(() => {
-    const counts: Record<ClassificationType, { total: number; count: number }> = {
-      '50': { total: 0, count: 0 },
-      '100': { total: 0, count: 0 },
-      '-100': { total: 0, count: 0 },
-      '0': { total: 0, count: 0 },
-    };
-
-    transactions.forEach((tx) => {
-      if (counts[tx.classification] !== undefined) {
-        counts[tx.classification].total += Number(tx.amount);
-        counts[tx.classification].count += 1;
-      }
-    });
-
-    return (Object.keys(counts) as ClassificationType[])
-      .filter((k) => counts[k].total > 0)
-      .map((k) => {
-        const val = counts[k].total;
-        const percentage = totalSpent > 0 ? Math.round((val / totalSpent) * 100) : 0;
-        return {
-          key: k,
-          name: PIE_LABELS[k] || k,
-          value: val,
-          count: counts[k].count,
-          color: PIE_COLORS[k] || '#818CF8',
-          percentage,
-        };
-      });
-  }, [transactions, totalSpent, PIE_COLORS]);
-
-  const activeItem = activeIndex !== null && pieData[activeIndex] ? pieData[activeIndex] : null;
+  }, [filteredTransactions, totalSpent]);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-      {/* Gráfico de Evolución Temporal (2 columnas) */}
-      <div className="lg:col-span-2 hairline-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between transition-colors">
+    <div className="space-y-6">
+      {/* Gráfico de Evolución Temporal (Ancho Completo + Filtro por Usuario) */}
+      <div className="hairline-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between transition-colors">
         <div>
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-[var(--text-secondary)]" strokeWidth={1.75} />
               <div>
                 <h3 className="text-sm sm:text-base font-semibold font-mono uppercase tracking-wider text-[var(--text-primary)]">
-                  Evolución Acumulada
+                  Evolución Acumulada{activeUserName ? ` · ${activeUserName}` : ''}
                 </h3>
-                <p className="text-xs text-[var(--text-muted)]">Historial de volumen contable consumido</p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  {activeUserName
+                    ? `Historial de volumen contable registrado por ${activeUserName}`
+                    : 'Historial de volumen contable consumido entre todos los usuarios'}
+                </p>
               </div>
             </div>
-            <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-muted)]">
-              {transactions.length} registros
-            </span>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {userFilterOptions.length > 0 && (
+                <div
+                  role="group"
+                  aria-label="Filtrar evolución por usuario"
+                  className="inline-flex items-center gap-1 p-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] overflow-x-auto max-w-full"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSelectedUserId('ALL')}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition-all whitespace-nowrap cursor-pointer ${
+                      effectiveSelectedUserId === 'ALL'
+                        ? 'bg-[var(--surface)] text-[var(--text-primary)] font-semibold shadow-sm border border-[var(--border-hairline)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    Todos
+                  </button>
+                  {userFilterOptions.map((u) => {
+                    const active = effectiveSelectedUserId === u.id;
+                    return (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => setSelectedUserId(u.id)}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition-all whitespace-nowrap cursor-pointer ${
+                          active
+                            ? 'bg-[var(--surface)] text-[var(--text-primary)] font-semibold shadow-sm border border-[var(--border-hairline)]'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {u.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-1 rounded border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-muted)]">
+                {filteredTransactions.length} registros
+              </span>
+            </div>
           </div>
 
           <div className="h-52 sm:h-60 w-full">
@@ -162,12 +202,23 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({ transactions
                         const d = payload[0].payload;
                         return (
                           <div className="p-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] text-xs shadow-md space-y-1 font-mono">
-                            <p className="font-semibold text-[var(--text-primary)]">{d.date} · {d.concepto}</p>
+                            <p className="font-semibold text-[var(--text-primary)]">
+                              {d.date} · {d.concepto}
+                            </p>
+                            <p className="text-[11px] text-[var(--text-muted)]">
+                              Registrado por: <span className="text-[var(--text-secondary)] font-medium">{d.usuario}</span>
+                            </p>
                             <p className="text-[var(--text-secondary)]">
-                              Importe: <span className="font-bold text-[var(--text-primary)] tabular-nums">${d.monto.toLocaleString('es-AR')}</span>
+                              Importe:{' '}
+                              <span className="font-bold text-[var(--text-primary)] tabular-nums">
+                                ${d.monto.toLocaleString('es-AR')}
+                              </span>
                             </p>
                             <p className="text-[var(--text-muted)]">
-                              Acumulado: <span className="font-bold text-[var(--text-primary)] tabular-nums">${d.acumulado.toLocaleString('es-AR')}</span>
+                              Acumulado:{' '}
+                              <span className="font-bold text-[var(--text-primary)] tabular-nums">
+                                ${d.acumulado.toLocaleString('es-AR')}
+                              </span>
                             </p>
                           </div>
                         );
@@ -193,19 +244,25 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({ transactions
         {timelineData.length > 0 && (
           <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-4 pt-4 border-t border-[var(--border-hairline)]">
             <div className="p-2 sm:p-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)]">
-              <span className="block text-[10px] uppercase font-mono tracking-wider text-[var(--text-muted)] truncate">Total</span>
+              <span className="block text-[10px] uppercase font-mono tracking-wider text-[var(--text-muted)] truncate">
+                Total
+              </span>
               <span className="text-xs sm:text-sm font-semibold font-mono text-[var(--text-primary)] tabular-nums mt-0.5 block truncate">
                 ${totalSpent.toLocaleString('es-AR')}
               </span>
             </div>
             <div className="p-2 sm:p-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)]">
-              <span className="block text-[10px] uppercase font-mono tracking-wider text-[var(--text-muted)] truncate">Promedio</span>
+              <span className="block text-[10px] uppercase font-mono tracking-wider text-[var(--text-muted)] truncate">
+                Promedio
+              </span>
               <span className="text-xs sm:text-sm font-semibold font-mono text-[var(--text-primary)] tabular-nums mt-0.5 block truncate">
                 ${areaStats.avg.toLocaleString('es-AR')}
               </span>
             </div>
             <div className="p-2 sm:p-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)]">
-              <span className="block text-[10px] uppercase font-mono tracking-wider text-[var(--text-muted)] truncate">Mayor</span>
+              <span className="block text-[10px] uppercase font-mono tracking-wider text-[var(--text-muted)] truncate">
+                Mayor
+              </span>
               <span className="text-xs sm:text-sm font-semibold font-mono text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5 block truncate">
                 ${areaStats.max.toLocaleString('es-AR')}
               </span>
@@ -214,127 +271,13 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({ transactions
         )}
       </div>
 
-      {/* Gráfico Donut de Clasificaciones */}
-      <div className="hairline-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between transition-colors">
-        <div>
-          {/* Card Header */}
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2">
-              <PieIcon className="w-4 h-4 text-[var(--text-secondary)]" strokeWidth={1.75} />
-              <div>
-                <h3 className="text-sm sm:text-base font-semibold font-mono uppercase tracking-wider text-[var(--text-primary)]">
-                  Por Clasificación
-                </h3>
-                <p className="text-xs text-[var(--text-muted)]">Distribución del gasto compartido</p>
-              </div>
-            </div>
-            <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-muted)]">
-              {pieData.length} {pieData.length === 1 ? 'tipo' : 'tipos'}
-            </span>
-          </div>
-
-          {pieData.length === 0 ? (
-            <div className="h-64 w-full flex flex-col items-center justify-center text-xs font-mono text-[var(--text-muted)] gap-2">
-              <PieIcon className="w-6 h-6 opacity-30" strokeWidth={1.5} />
-              <span>Sin datos para distribuir</span>
-            </div>
-          ) : (
-            <div className="flex flex-col">
-              {/* Donut Container with Perfectly Centered Gauge */}
-              <div className="relative h-44 w-full flex items-center justify-center my-1">
-                {/* Central Gauge Disk */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none z-10">
-                  {activeItem ? (
-                    <div className="flex flex-col items-center justify-center text-center animate-in fade-in zoom-in-95 duration-150 px-2">
-                      <span className="text-[10px] font-mono font-bold tracking-tight text-[var(--text-primary)] uppercase truncate max-w-[120px]">
-                        {activeItem.name}
-                      </span>
-                      <span className="text-base sm:text-lg font-bold font-mono text-[var(--text-primary)] tabular-nums leading-tight">
-                        ${activeItem.value.toLocaleString('es-AR')}
-                      </span>
-                      <span className="text-[10px] font-mono font-medium text-[var(--text-muted)]">
-                        {activeItem.percentage}% ({activeItem.count} {activeItem.count === 1 ? 'tx' : 'txs'})
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center justify-center text-center animate-in fade-in duration-200">
-                      <span className="text-[9px] font-mono uppercase tracking-widest text-[var(--text-muted)]">
-                        Total
-                      </span>
-                      <span className="text-base sm:text-lg font-bold font-mono text-[var(--text-primary)] tabular-nums leading-tight">
-                        ${totalSpent.toLocaleString('es-AR')}
-                      </span>
-                      <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                        {transactions.length} movs
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={pieData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={52}
-                      outerRadius={70}
-                      paddingAngle={3}
-                      dataKey="value"
-                      onMouseEnter={(_, index) => setActiveIndex(index)}
-                      onMouseLeave={() => setActiveIndex(null)}
-                      cursor="pointer"
-                    >
-                      {pieData.map((entry) => (
-                        <Cell
-                          key={`cell-${entry.key}`}
-                          fill={entry.color}
-                          stroke="var(--surface)"
-                          strokeWidth={2}
-                          className="transition-opacity hover:opacity-80"
-                        />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-
-              {/* Leyenda interactiva */}
-              <div className="space-y-1.5 mt-2">
-                {pieData.map((item, index) => {
-                  const isHovered = activeIndex === index;
-                  return (
-                    <button
-                      key={item.key}
-                      onMouseEnter={() => setActiveIndex(index)}
-                      onMouseLeave={() => setActiveIndex(null)}
-                      onClick={() => setActiveIndex(activeIndex === index ? null : index)}
-                      className={`w-full flex items-center justify-between p-1.5 rounded-lg border transition-all text-xs font-mono cursor-pointer ${
-                        isHovered
-                          ? 'border-[var(--border-hover)] bg-[var(--surface-subtle)]'
-                          : 'border-transparent hover:bg-[var(--surface-subtle)]/50'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
-                        <span className="text-[var(--text-secondary)] font-medium">{item.name}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-[var(--text-primary)] tabular-nums">
-                          ${item.value.toLocaleString('es-AR')}
-                        </span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-muted)]">
-                          {item.percentage}%
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+      {/* Gráficos de Tarta (Donut) Genéricos por Usuario Registrado */}
+      <UserClassificationGrid
+        breakdowns={classificationByUser}
+        subtitle="Distribución histórica por clasificación"
+        title="Por Clasificación · Por Usuario"
+        description="Cada tarta refleja las clasificaciones desde la perspectiva del usuario que registró cada gasto"
+      />
     </div>
   );
 };

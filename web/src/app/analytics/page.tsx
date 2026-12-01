@@ -27,7 +27,9 @@ import {
   Maximize2,
   Minimize2,
   LayoutDashboard,
+  Calculator,
   Inbox,
+  SlidersHorizontal,
   Sparkles,
   Trophy,
   Activity,
@@ -179,7 +181,7 @@ export default function AnalyticsPage() {
       : null;
 
   return (
-    <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] relative selection:bg-neutral-800 selection:text-white dark:selection:bg-neutral-200 dark:selection:text-neutral-900 pb-24 sm:pb-16 transition-colors">
+    <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] relative selection:bg-neutral-800 selection:text-white dark:selection:bg-neutral-200 dark:selection:text-neutral-900 pb-28 md:pb-16 transition-colors">
       {/* Header Bar */}
       <header className="sticky top-0 z-30 w-full border-b border-[var(--border-hairline)] bg-[var(--surface)]/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-15 flex items-center justify-between gap-4">
@@ -214,10 +216,18 @@ export default function AnalyticsPage() {
               </Link>
               <Link
                 href="/analytics"
+                aria-current="page"
                 className="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono font-semibold bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] shadow-sm"
               >
                 <TrendingUp className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>Analítica</span>
+              </Link>
+              <Link
+                href="/plan"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              >
+                <Calculator className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>Plan</span>
               </Link>
               <Link
                 href="/muro"
@@ -225,6 +235,13 @@ export default function AnalyticsPage() {
               >
                 <Inbox className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>Muro</span>
+              </Link>
+              <Link
+                href="/settings"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>Ajustes</span>
               </Link>
             </nav>
           </div>
@@ -272,7 +289,8 @@ export default function AnalyticsPage() {
               </select>
             )}
 
-            <ThemeToggle variant="pill" />
+            <ThemeToggle variant="icon" className="sm:hidden" />
+            <ThemeToggle variant="pill" className="hidden sm:inline-flex" />
 
             {/* Fullscreen Button */}
             <button

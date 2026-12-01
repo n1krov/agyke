@@ -1,13 +1,13 @@
 {
   "version": "1.0.0",
   "project": "Agyke",
-  "last_updated": "2026-11-27T14:40:00-03:00",
-  "active_sprint": "Fase 14 - Calculadora de Plan Financiero Standalone (/plan) con Persistencia Híbrida y Animaciones (UI-59 a UI-65)",
+  "last_updated": "2026-12-01T09:17:00-03:00",
+  "active_sprint": "Fase 15 - Navegación Móvil Limpia (UI-66 a UI-69) + Hardening y Arnés Multimodal (MULTI-03 a MULTI-06)",
   "summary": {
-    "total": 95,
-    "done": 87,
+    "total": 99,
+    "done": 95,
     "in_progress": 0,
-    "pending": 4,
+    "pending": 0,
     "backlog": 4
   },
   "tasks": [
@@ -1453,6 +1453,86 @@
       "completed_at": "2026-11-27T14:40:00-03:00"
     },
     {
+      "id": "UI-66",
+      "title": "Especificación Técnica de Navegación Móvil Limpia (Dock 5 Tabs + Utilidades en Header)",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_MOBILE_NAV_DOCK_AND_HEADER_CLEANUP.md",
+      "dependencies": ["UI-65"],
+      "acceptance_criteria": [
+        "Documentar diagnóstico del dock móvil saturado, duplicación de ThemeToggle, ausencia de Lock y brecha sm-md",
+        "Especificar Opción 1: Bottom Dock de 5 tabs puros (md:hidden) + utilidades compactas y menú desplegable en HeaderBar",
+        "Sincronizar docs/ui/README.md, docs/ui/ROADMAP_UI.md y docs/board.json"
+      ],
+      "files_to_touch": [
+        "docs/ui/SPEC_MOBILE_NAV_DOCK_AND_HEADER_CLEANUP.md",
+        "docs/ui/README.md",
+        "docs/ui/ROADMAP_UI.md",
+        "docs/board.json"
+      ],
+      "completed_at": "2026-12-01T09:05:00-03:00"
+    },
+    {
+      "id": "UI-67",
+      "title": "Refactor de MobileBottomDock a 5 Slots Puros de Navegación y Fix md:hidden",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_MOBILE_NAV_DOCK_AND_HEADER_CLEANUP.md#31-websrccomponentsmobilebottomdocktsx",
+      "dependencies": ["UI-66"],
+      "acceptance_criteria": [
+        "Extraer definición canónica de las 5 rutas primarias en src/lib/navigation.ts",
+        "Renderizar exactamente 5 slots en grid-cols-5 (Inicio, Analítica, Plan, Muro, Ajustes) sin ThemeToggle, Sync ni Bot",
+        "Cambiar visibilidad del dock a md:hidden eliminando la zona muerta entre 640px y 767px"
+      ],
+      "files_to_touch": [
+        "src/lib/navigation.ts",
+        "web/src/components/MobileBottomDock.tsx"
+      ],
+      "completed_at": "2026-12-01T09:17:00-03:00"
+    },
+    {
+      "id": "UI-68",
+      "title": "Utilidades Compactas y Menú Desplegable Mobile en HeaderBar y Consistencia en Vistas",
+      "domain": "web",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_MOBILE_NAV_DOCK_AND_HEADER_CLEANUP.md#32-websrccomponentsheaderbartsx",
+      "dependencies": ["UI-67"],
+      "acceptance_criteria": [
+        "Mostrar en HeaderBar mobile (<sm): Sync compacto, ThemeToggle único (variant='icon') y menú desplegable '⋯' con Webhook OK, Bot Telegram y Bloquear acceso (Lock)",
+        "Cerrar menú desplegable al tocar fuera, pulsar Escape o ejecutar una acción",
+        "Actualizar las 5 páginas (/, /analytics, /plan, /muro, /settings) removiendo props obsoletas del dock y sincronizando navegación en /analytics"
+      ],
+      "files_to_touch": [
+        "web/src/components/HeaderBar.tsx",
+        "web/src/app/page.tsx",
+        "web/src/app/analytics/page.tsx",
+        "web/src/app/plan/page.tsx",
+        "web/src/app/muro/page.tsx",
+        "web/src/app/settings/page.tsx"
+      ],
+      "completed_at": "2026-12-01T09:17:00-03:00"
+    },
+    {
+      "id": "UI-69",
+      "title": "Tests Unitarios de Navegación Móvil y Verificación Integral Responsive + CI",
+      "domain": "devops",
+      "status": "done",
+      "priority": "p1",
+      "spec_reference": "docs/ui/SPEC_MOBILE_NAV_DOCK_AND_HEADER_CLEANUP.md#4-configuración-compartida-y-testabilidad",
+      "dependencies": ["UI-68"],
+      "acceptance_criteria": [
+        "Añadir tests unitarios validando los 5 slots exactos, unicidad de rutas y resolución de estado activo",
+        "Verificar npm test, npm run typecheck, npm run lint, npm run build y npm run board en verde"
+      ],
+      "files_to_touch": [
+        "src/tests/navigation.test.ts"
+      ],
+      "completed_at": "2026-12-01T09:17:00-03:00"
+    },
+    {
       "id": "MULTI-01",
       "title": "Formalizar Contrato Canónico ExtractedExpenseDraft",
       "domain": "multimodal",
@@ -1533,7 +1613,7 @@
       "id": "MULTI-03",
       "title": "Configuración de Timeouts y Límites de Buffer en Memoria",
       "domain": "multimodal",
-      "status": "pending",
+      "status": "done",
       "priority": "p1",
       "spec_reference": "docs/multimodal/TASKS_MULTIMODAL.md#1-fase-1-arquitectura-y-contrato-canónico-json",
       "dependencies": ["MULTI-01"],
@@ -1541,14 +1621,21 @@
         "AbortSignal.timeout(15000) para llamadas a Gemini",
         "Límite de tamaño máximo de buffer (10 MB) para serverless safety"
       ],
-      "files_to_touch": ["src/services/gemini.ts"],
-      "completed_at": null
+      "files_to_touch": [
+        "src/services/multimodal/limits.ts",
+        "src/services/gemini.ts",
+        "src/services/multimodal/audio-parser.ts",
+        "src/services/multimodal/receipt-parser.ts",
+        "src/services/multimodal/pdf-parser.ts",
+        "src/tests/multimodal/limits.test.ts"
+      ],
+      "completed_at": "2026-12-01T09:17:00-03:00"
     },
     {
       "id": "MULTI-04",
       "title": "Fixtures Locales de Prueba (Audio OGG, Ticket JPG, Factura PDF)",
       "domain": "multimodal",
-      "status": "pending",
+      "status": "done",
       "priority": "p1",
       "spec_reference": "docs/multimodal/SPEC_TESTING_HARNESS.md",
       "dependencies": ["MULTI-01"],
@@ -1556,14 +1643,19 @@
         "Crear carpeta tests/fixtures/multimodal/",
         "Incluir audio_sample.ogg, ticket_sample.jpg y factura_sample.pdf sintéticos"
       ],
-      "files_to_touch": ["tests/fixtures/multimodal/README.md"],
-      "completed_at": null
+      "files_to_touch": [
+        "tests/fixtures/multimodal/README.md",
+        "tests/fixtures/multimodal/audio_sample.ogg",
+        "tests/fixtures/multimodal/ticket_sample.jpg",
+        "tests/fixtures/multimodal/factura_sample.pdf"
+      ],
+      "completed_at": "2026-12-01T09:17:00-03:00"
     },
     {
       "id": "MULTI-05",
       "title": "Script CLI scripts/test-multimodal.ts",
       "domain": "multimodal",
-      "status": "pending",
+      "status": "done",
       "priority": "p1",
       "spec_reference": "docs/multimodal/SPEC_TESTING_HARNESS.md",
       "dependencies": ["MULTI-04"],
@@ -1572,13 +1664,13 @@
         "Salida estructurada con transcripción y JSON extraído"
       ],
       "files_to_touch": ["scripts/test-multimodal.ts"],
-      "completed_at": null
+      "completed_at": "2026-12-01T09:17:00-03:00"
     },
     {
       "id": "MULTI-06",
       "title": "Comando npm test:multimodal",
       "domain": "multimodal",
-      "status": "pending",
+      "status": "done",
       "priority": "p2",
       "spec_reference": "docs/multimodal/TASKS_MULTIMODAL.md#2-fase-2-arnés-de-pruebas-local-y-fixtures-test-first",
       "dependencies": ["MULTI-05"],
@@ -1587,7 +1679,7 @@
         "Verificar ejecución local en dev"
       ],
       "files_to_touch": ["package.json"],
-      "completed_at": null
+      "completed_at": "2026-12-01T09:17:00-03:00"
     },
     {
       "id": "MULTI-16",

@@ -37,7 +37,7 @@ export default function PlanPage() {
         lastUpdated={lastSyncedAt ? new Date(lastSyncedAt) : undefined}
       />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-28 sm:pb-14">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-28 md:pb-14">
         <div className="space-y-6 sm:space-y-8">
           {/* Hero: Sueldo neto mensual + barra de reparto + destino */}
           <PlanHero
@@ -74,12 +74,7 @@ export default function PlanPage() {
         </div>
       </main>
 
-      <MobileBottomDock
-        onRefresh={() => {
-          void refreshFromCloud();
-        }}
-        isLoading={isSyncing}
-      />
+      <MobileBottomDock />
     </div>
   );
 }

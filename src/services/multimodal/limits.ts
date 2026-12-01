@@ -48,9 +48,10 @@ export async function withAbortTimeout<T>(
   }
 
   let onAbort: (() => void) | null = null;
+  let keepAliveTimer: ReturnType<typeof setTimeout> | null = null;
 
   const timeoutPromise = new Promise<never>((_, reject) => {
-    onAbort = () => {
+    const handleTimeout = () => {
       const reason = signal.reason;
       reject(
         reason instanceof Error
@@ -58,7 +59,12 @@ export async function withAbortTimeout<T>(
           : new Error(`Tiempo de espera excedido tras ${timeoutMs}ms`)
       );
     };
-    signal.addEventListener('abort', onAbort, { once: true });
+
+    onAbort = handleTimeout;
+    signal.addEventListener('abort', handleTimeout, { once: true });
+    // En Node 20/22, AbortSignal.timeout() usa un timer unref'd internamente;
+    // este guard mantiene vivo el event loop y se limpia siempre en finally.
+    keepAliveTimer = setTimeout(handleTimeout, timeoutMs + 10);
   });
 
   try {
@@ -66,6 +72,9 @@ export async function withAbortTimeout<T>(
   } finally {
     if (onAbort) {
       signal.removeEventListener('abort', onAbort);
+    }
+    if (keepAliveTimer !== null) {
+      clearTimeout(keepAliveTimer);
     }
   }
 }

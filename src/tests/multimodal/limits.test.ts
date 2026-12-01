@@ -47,9 +47,17 @@ describe('Multimodal Buffer Limits & AbortSignal Timeouts (MULTI-03)', () => {
 
     await assert.rejects(
       () =>
-        withAbortTimeout(async () => {
-          await new Promise(() => {
-            // Promesa colgada deliberadamente para probar el timeout
+        withAbortTimeout(async (signal) => {
+          await new Promise<void>((resolve) => {
+            const slowTimer = setTimeout(resolve, 5_000);
+            signal.addEventListener(
+              'abort',
+              () => {
+                clearTimeout(slowTimer);
+                resolve();
+              },
+              { once: true }
+            );
           });
         }, 40),
       (err: unknown) => {

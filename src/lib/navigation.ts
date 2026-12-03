@@ -1,4 +1,10 @@
-export type NavItemId = 'home' | 'analytics' | 'plan' | 'muro' | 'settings';
+export type NavItemId =
+  | 'home'
+  | 'analytics'
+  | 'fixed'
+  | 'plan'
+  | 'muro'
+  | 'settings';
 
 export interface NavItemConfig {
   id: NavItemId;
@@ -26,6 +32,12 @@ export const PRIMARY_NAV_ITEMS: readonly NavItemConfig[] = [
     exact: false,
   },
   {
+    id: 'fixed',
+    href: '/fijos',
+    label: 'Fijos',
+    exact: false,
+  },
+  {
     id: 'plan',
     href: '/plan',
     label: 'Plan',
@@ -45,6 +57,9 @@ export const PRIMARY_NAV_ITEMS: readonly NavItemConfig[] = [
     exact: false,
   },
 ] as const;
+
+export const MOBILE_DOCK_NAV_ITEMS: readonly NavItemConfig[] =
+  PRIMARY_NAV_ITEMS.filter((item) => item.id !== 'settings');
 
 export function isNavItemActive(
   item: Pick<NavItemConfig, 'href' | 'exact'>,

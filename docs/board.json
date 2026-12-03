@@ -1,14 +1,14 @@
 {
   "version": "1.0.0",
   "project": "Agyke",
-  "last_updated": "2026-12-01T10:04:00-03:00",
-  "active_sprint": "Fase 16 - Arquitectura Genérica Por Usuario 1..N (UI-70 a UI-76)",
+  "last_updated": "2026-12-03T11:57:00-03:00",
+  "active_sprint": "Fases 17 y 18 - Navbar Mobile, Evolución Comparativa, Corte Mensual Libro y Gastos Fijos (UI-77 a UI-86)",
   "summary": {
-    "total": 106,
-    "done": 102,
+    "total": 118,
+    "done": 112,
     "in_progress": 0,
     "pending": 0,
-    "backlog": 4
+    "backlog": 6
   },
   "tasks": [
     {
@@ -1665,6 +1665,248 @@
         "docs/board.json"
       ],
       "completed_at": "2026-12-01T10:04:00-03:00"
+    },
+    {
+      "id": "UI-77",
+      "title": "Fix ThemeToggle Único Responsivo y Corrección de Navbar Mobile (HeaderBar + /analytics)",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_MOBILE_NAVBAR_FIX_AND_DUAL_THEME_TOGGLE.md#21-componente-themetoggle--único-y-verdaderamente-responsivo",
+      "dependencies": ["UI-68"],
+      "acceptance_criteria": [
+        "Implementar variant='responsive' en ThemeToggle.tsx usando twMerge (1 único botón en DOM por header sin colisión inline-flex/hidden)",
+        "Eliminar instancias duplicadas de ThemeToggle en HeaderBar.tsx y web/src/app/analytics/page.tsx",
+        "Adaptar header de /analytics en <sm moviendo el selector mensual a sub-barra táctil limpia sin desborde en 360px",
+        "Garantizar acceso a /settings en <640px (menú ⋯), 640px-767px (acceso compacto) y >=768px (tab principal)"
+      ],
+      "files_to_touch": [
+        "web/src/components/ThemeToggle.tsx",
+        "web/src/components/HeaderBar.tsx",
+        "web/src/app/analytics/page.tsx"
+      ],
+      "completed_at": "2026-12-03T11:45:00-03:00"
+    },
+    {
+      "id": "UI-78",
+      "title": "Actualización de Navegación Global con /fijos y Dock Móvil de 5 Tabs",
+      "domain": "web",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_MOBILE_NAVBAR_FIX_AND_DUAL_THEME_TOGGLE.md#22-refactor-del-módulo-canónico-srclibnavigationts",
+      "dependencies": ["UI-77"],
+      "acceptance_criteria": [
+        "Agregar /fijos en PRIMARY_NAV_ITEMS (6 destinos desktop) y definir MOBILE_DOCK_NAV_ITEMS (exactamente 5 tabs: Inicio, Analítica, Fijos, Plan, Muro)",
+        "Actualizar MobileBottomDock.tsx, HeaderBar.tsx y /analytics para consumir la configuración compartida",
+        "Actualizar y verificar suite src/tests/navigation.test.ts en verde"
+      ],
+      "files_to_touch": [
+        "src/lib/navigation.ts",
+        "web/src/components/MobileBottomDock.tsx",
+        "web/src/components/HeaderBar.tsx",
+        "web/src/app/analytics/page.tsx",
+        "src/tests/navigation.test.ts"
+      ],
+      "completed_at": "2026-12-03T11:45:00-03:00"
+    },
+    {
+      "id": "UI-79",
+      "title": "Motor Puro de Serie Temporal Acumulada Comparativa por Usuario (1..N)",
+      "domain": "core",
+      "status": "done",
+      "priority": "p1",
+      "spec_reference": "docs/ui/SPEC_COMPARATIVE_CUMULATIVE_EVOLUTION.md#22-función-pura-buildcomparativecumulativetimeline",
+      "dependencies": ["UI-71"],
+      "acceptance_criteria": [
+        "Definir contratos CumulativeUserMeta, CumulativeUserPoint y ComparativeCumulativePoint en src/types/database.ts y web/src/types/database.ts",
+        "Implementar buildComparativeCumulativeTimeline en src/services/classification-breakdown.ts con agrupación diaria y carry-forward",
+        "Agregar tests unitarios en src/tests/classification-breakdown.test.ts cubriendo 0 txs, múltiples cargas mismo día, 1..N usuarios y alias"
+      ],
+      "files_to_touch": [
+        "src/types/database.ts",
+        "web/src/types/database.ts",
+        "src/services/classification-breakdown.ts",
+        "src/tests/classification-breakdown.test.ts"
+      ],
+      "completed_at": "2026-12-03T11:47:00-03:00"
+    },
+    {
+      "id": "UI-80",
+      "title": "Evolución Acumulada Comparativa Multi-Línea en Dashboard (AnalyticsSection)",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p1",
+      "spec_reference": "docs/ui/SPEC_COMPARATIVE_CUMULATIVE_EVOLUTION.md#3-especificación-visual-y-ux-analyticssectiontsx",
+      "dependencies": ["UI-79"],
+      "acceptance_criteria": [
+        "Renderizar LineChart comparativo (1 línea acumulada por usuario, sin línea combinada extra) en vista Todos de AnalyticsSection.tsx",
+        "Añadir leyenda interactiva con color de serie, nombre/alias, total cargado, cantidad de cargas y porcentaje",
+        "Implementar tooltip comparativo con acumulados por usuario, cargas del día y brecha entre líderes",
+        "Mantener vista individual coloreada por usuario y los 3 KPIs inferiores con totales combinados en vista Todos"
+      ],
+      "files_to_touch": [
+        "web/src/components/AnalyticsSection.tsx"
+      ],
+      "completed_at": "2026-12-03T11:47:00-03:00"
+    },
+    {
+      "id": "UI-81",
+      "title": "Esquema SQL, Tipos y Motor Contable Puro de Gastos Fijos",
+      "domain": "core",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_FIXED_EXPENSES_MODULE.md#3-esquema-de-base-de-datos-supabaseschemasql",
+      "dependencies": ["CORE-03"],
+      "acceptance_criteria": [
+        "Añadir tablas idempotentes fixed_expenses y fixed_expense_payments en supabase/schema.sql",
+        "Definir interfaces FixedExpense, FixedExpensePayment y FixedExpenseMonthlyItem en src/types/database.ts y web/src/types/database.ts",
+        "Implementar motor puro src/services/fixed-expenses.ts (validación, cálculo de vencimientos y descomposición exacta Pagado vs Pagado con diferencia sin doble conteo)",
+        "Crear suite de tests unitarios src/tests/fixed-expenses.test.ts verificando invariantes contables y meses cortos"
+      ],
+      "files_to_touch": [
+        "supabase/schema.sql",
+        "src/types/database.ts",
+        "web/src/types/database.ts",
+        "src/services/fixed-expenses.ts",
+        "src/tests/fixed-expenses.test.ts"
+      ],
+      "completed_at": "2026-12-03T11:51:00-03:00"
+    },
+    {
+      "id": "UI-82",
+      "title": "Endpoints REST de Gastos Fijos y Registro de Pagos con Balance",
+      "domain": "web",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_FIXED_EXPENSES_MODULE.md#5-contratos-de-api-backend-websrcappapifixed-expenses",
+      "dependencies": ["UI-81"],
+      "acceptance_criteria": [
+        "Implementar GET y POST en web/src/app/api/fixed-expenses/route.ts con fallback resiliente si falta migración SQL",
+        "Implementar PATCH y DELETE en web/src/app/api/fixed-expenses/[id]/route.ts preservando transacciones históricas",
+        "Implementar POST y DELETE en web/src/app/api/fixed-expenses/[id]/pay/route.ts creando/revirtiendo transacciones y ejecutando updateBalance()"
+      ],
+      "files_to_touch": [
+        "web/src/app/api/fixed-expenses/route.ts",
+        "web/src/app/api/fixed-expenses/[id]/route.ts",
+        "web/src/app/api/fixed-expenses/[id]/pay/route.ts"
+      ],
+      "completed_at": "2026-12-03T11:51:00-03:00"
+    },
+    {
+      "id": "UI-83",
+      "title": "Interfaz Editorial y Página Dedicada de Gastos Fijos (/fijos)",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_FIXED_EXPENSES_MODULE.md#6-diseño-ui--ux-editorial-fijos",
+      "dependencies": ["UI-78", "UI-82"],
+      "acceptance_criteria": [
+        "Crear componentes modulares en web/src/components/fixed/ (FixedExpenseCard, FixedExpenseFormModal, FixedExpensePaymentModal)",
+        "Implementar página dedicada web/src/app/fijos/page.tsx con selector de mes, 4 KPIs, filtros rápidos y orden por vencimiento",
+        "Soportar botones 'Pagado' (sin deuda) y 'Con diferencia' (con selector de ayudante, atajo 50% y preview contable) más 'Deshacer pago'"
+      ],
+      "files_to_touch": [
+        "web/src/app/fijos/page.tsx",
+        "web/src/components/fixed/FixedExpenseCard.tsx",
+        "web/src/components/fixed/FixedExpenseFormModal.tsx",
+        "web/src/components/fixed/FixedExpensePaymentModal.tsx"
+      ],
+      "completed_at": "2026-12-03T11:54:00-03:00"
+    },
+    {
+      "id": "UI-85",
+      "title": "Módulo Puro de Corte Mensual y Períodos del Libro de Movimientos",
+      "domain": "core",
+      "status": "done",
+      "priority": "p1",
+      "spec_reference": "docs/ui/SPEC_LEDGER_MONTHLY_FILTER.md#2-reglas-de-negocio-y-motor-puro-srclibledger-periodts",
+      "dependencies": ["UI-75"],
+      "acceptance_criteria": [
+        "Implementar toMonthKey, getCurrentMonthKey, formatMonthLabels, extractAvailableMonths, filterTransactionsByPeriod y getAdjacentMonthKey en src/lib/ledger-period.ts",
+        "Garantizar inclusión del mes actual y orden descendente con conteo por mes",
+        "Crear suite unitaria src/tests/ledger-period.test.ts cubriendo casos borde (mes actual vacío, ALL, navegación adyacente)"
+      ],
+      "files_to_touch": [
+        "src/lib/ledger-period.ts",
+        "src/tests/ledger-period.test.ts"
+      ],
+      "completed_at": "2026-12-03T11:48:30-03:00"
+    },
+    {
+      "id": "UI-86",
+      "title": "Corte Mensual por Defecto y Filtro de Historial Total en TransactionsTable",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p1",
+      "spec_reference": "docs/ui/SPEC_LEDGER_MONTHLY_FILTER.md#3-especificación-visual-y-ux-transactionstabletsx",
+      "dependencies": ["UI-85"],
+      "acceptance_criteria": [
+        "Filtrar por defecto al mes actual en web/src/components/TransactionsTable.tsx con navegador [ ‹ Mes › ] y toggle 'Historial total'",
+        "Combinar período mensual con búsqueda, clasificación, usuario y etiqueta, mostrando suma filtrada en vivo",
+        "Añadir estados vacíos inteligentes con atajos 'Ver último mes con actividad' y 'Ver en todo el historial (N coincidencias)'",
+        "Validar responsividad sin desborde en mobile 360px y soporte Dual Theme"
+      ],
+      "files_to_touch": [
+        "web/src/components/TransactionsTable.tsx"
+      ],
+      "completed_at": "2026-12-03T11:48:30-03:00"
+    },
+    {
+      "id": "UI-84",
+      "title": "Verificación Integral CI y Cierre de Bitácora (Fases 17 y 18)",
+      "domain": "devops",
+      "status": "done",
+      "priority": "p1",
+      "spec_reference": "docs/ui/SPEC_FIXED_EXPENSES_MODULE.md#7-criterios-de-aceptación-verificables",
+      "dependencies": ["UI-78", "UI-80", "UI-83", "UI-86"],
+      "acceptance_criteria": [
+        "Ejecutar npm test, npm run typecheck, npm run lint, npm run build y npm run board en verde",
+        "Actualizar docs/STATUS.md, docs/ui/ROADMAP_UI.md y docs/board.json con ADRs y tareas completadas"
+      ],
+      "files_to_touch": [
+        "docs/STATUS.md",
+        "docs/ui/ROADMAP_UI.md",
+        "docs/board.json"
+      ],
+      "completed_at": "2026-12-03T11:57:00-03:00"
+    },
+    {
+      "id": "BOT-01",
+      "title": "Comando /fijos en Telegram para Consulta de Gastos Fijos y Vencimientos",
+      "domain": "bot",
+      "status": "backlog",
+      "priority": "p3",
+      "spec_reference": "docs/ui/SPEC_FIXED_EXPENSES_MODULE.md#8-backlog-futuro-integración-con-telegram-pospuesto",
+      "dependencies": ["UI-81"],
+      "acceptance_criteria": [
+        "Implementar comando /fijos en src/bot/commands/ consultando fixed_expenses y fixed_expense_payments del mes actual",
+        "Responder en Telegram con resumen estructurado de pagados, pendientes, vencidos y monto restante",
+        "Agregar tests de simulación headless en src/tests/integration.test.ts"
+      ],
+      "files_to_touch": [
+        "src/bot/commands/fijos.ts",
+        "src/bot/index.ts",
+        "src/tests/integration.test.ts"
+      ],
+      "completed_at": null
+    },
+    {
+      "id": "BOT-02",
+      "title": "Consultas Conversacionales con Gemini y Alertas de Vencimientos en Telegram",
+      "domain": "bot",
+      "status": "backlog",
+      "priority": "p3",
+      "spec_reference": "docs/ui/SPEC_FIXED_EXPENSES_MODULE.md#8-backlog-futuro-integración-con-telegram-pospuesto",
+      "dependencies": ["BOT-01"],
+      "acceptance_criteria": [
+        "Permitir consultas en lenguaje natural vía Gemini sobre próximos vencimientos o estado de pagos fijos",
+        "Diseñar mecanismo de recordatorios programados de gastos fijos próximos a vencer"
+      ],
+      "files_to_touch": [
+        "src/bot/handlers/assisted.ts",
+        "src/services/gemini.ts"
+      ],
+      "completed_at": null
     },
     {
       "id": "MULTI-01",

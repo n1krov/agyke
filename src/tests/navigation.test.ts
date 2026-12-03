@@ -2,18 +2,31 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import {
   MAX_MOBILE_DOCK_ITEMS,
+  MOBILE_DOCK_NAV_ITEMS,
   PRIMARY_NAV_ITEMS,
   TELEGRAM_BOT_URL,
   formatPendingBadge,
   isNavItemActive,
 } from '../lib/navigation';
 
-describe('Navigation Configuration & Mobile Dock Invariants (Fase 15)', () => {
-  it('debe definir exactamente 5 rutas primarias para el dock móvil (Opción 1)', () => {
-    assert.strictEqual(PRIMARY_NAV_ITEMS.length, MAX_MOBILE_DOCK_ITEMS);
+describe('Navigation Configuration & Mobile Dock Invariants (Fases 15 y 17)', () => {
+  it('debe definir las 6 rutas primarias de escritorio incluyendo /fijos y /settings', () => {
+    assert.strictEqual(PRIMARY_NAV_ITEMS.length, 6);
     assert.deepStrictEqual(
       PRIMARY_NAV_ITEMS.map((item) => item.href),
-      ['/', '/analytics', '/plan', '/muro', '/settings']
+      ['/', '/analytics', '/fijos', '/plan', '/muro', '/settings']
+    );
+  });
+
+  it('debe mantener exactamente 5 tabs puros en el dock móvil (con /fijos y sin /settings)', () => {
+    assert.strictEqual(MOBILE_DOCK_NAV_ITEMS.length, MAX_MOBILE_DOCK_ITEMS);
+    assert.deepStrictEqual(
+      MOBILE_DOCK_NAV_ITEMS.map((item) => item.href),
+      ['/', '/analytics', '/fijos', '/plan', '/muro']
+    );
+    assert.strictEqual(
+      MOBILE_DOCK_NAV_ITEMS.some((item) => item.id === 'settings'),
+      false
     );
   });
 
@@ -27,7 +40,8 @@ describe('Navigation Configuration & Mobile Dock Invariants (Fase 15)', () => {
   it('debe resolver correctamente el estado activo para rutas exactas y anidadas', () => {
     const home = PRIMARY_NAV_ITEMS[0];
     const analytics = PRIMARY_NAV_ITEMS[1];
-    const plan = PRIMARY_NAV_ITEMS[2];
+    const fixed = PRIMARY_NAV_ITEMS[2];
+    const plan = PRIMARY_NAV_ITEMS[3];
 
     assert.strictEqual(isNavItemActive(home, '/'), true);
     assert.strictEqual(isNavItemActive(home, '/analytics'), false);
@@ -35,6 +49,10 @@ describe('Navigation Configuration & Mobile Dock Invariants (Fase 15)', () => {
     assert.strictEqual(isNavItemActive(analytics, '/analytics'), true);
     assert.strictEqual(isNavItemActive(analytics, '/analytics/detail'), true);
     assert.strictEqual(isNavItemActive(analytics, '/analytics-extra'), false);
+
+    assert.strictEqual(isNavItemActive(fixed, '/fijos'), true);
+    assert.strictEqual(isNavItemActive(fixed, '/fijos/nuevo'), true);
+    assert.strictEqual(isNavItemActive(fixed, '/fijos-extra'), false);
 
     assert.strictEqual(isNavItemActive(plan, '/plan'), true);
     assert.strictEqual(isNavItemActive(plan, '/'), false);

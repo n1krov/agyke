@@ -25,12 +25,19 @@ import {
   Maximize2,
   Minimize2,
   LayoutDashboard,
+  CalendarClock,
   Calculator,
   Inbox,
   SlidersHorizontal,
   Trophy,
   Activity,
+  type LucideIcon,
 } from 'lucide-react';
+import {
+  PRIMARY_NAV_ITEMS,
+  isNavItemActive,
+  type NavItemId,
+} from '@/shared/lib/navigation';
 import type { AnalyticsMonthPayload, ClassificationType, AnalyticsInteractionTimelineItem } from '../../types/database';
 import { BadgeClassification } from '../../components/BadgeClassification';
 import { UserAvatar } from '../../components/UserAvatar';
@@ -40,6 +47,15 @@ import { UserClassificationGrid } from '../../components/UserClassificationGrid'
 
 const USER_SERIES_DARK = ['#60A5FA', '#34D399', '#FBBF24', '#A78BFA', '#FB7185', '#22D3EE'];
 const USER_SERIES_LIGHT = ['#2563EB', '#059669', '#D97706', '#7C3AED', '#E11D48', '#0891B2'];
+
+const ANALYTICS_NAV_ICONS: Record<NavItemId, LucideIcon> = {
+  home: LayoutDashboard,
+  analytics: TrendingUp,
+  fixed: CalendarClock,
+  plan: Calculator,
+  muro: Inbox,
+  settings: SlidersHorizontal,
+};
 
 export default function AnalyticsPage() {
   const [data, setData] = useState<AnalyticsMonthPayload | null>(null);
@@ -203,73 +219,60 @@ export default function AnalyticsPage() {
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] relative selection:bg-neutral-800 selection:text-white dark:selection:bg-neutral-200 dark:selection:text-neutral-900 pb-28 md:pb-16 transition-colors">
       {/* Header Bar */}
       <header className="sticky top-0 z-30 w-full border-b border-[var(--border-hairline)] bg-[var(--surface)]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-15 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-15 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Brand + Navigation */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <Link
               href="/"
-              className="p-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors inline-flex items-center gap-1.5 text-xs font-mono"
+              className="p-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors inline-flex items-center gap-1.5 text-xs font-mono shrink-0"
               title="Volver al Inicio"
             >
               <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span className="hidden sm:inline">Inicio</span>
             </Link>
 
-            <div className="flex items-center gap-2">
-              <span className="text-base font-semibold text-[var(--text-primary)] font-mono tracking-tight">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-base font-semibold text-[var(--text-primary)] font-mono tracking-tight truncate">
                 Analítica
               </span>
-              <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-muted)] hidden sm:inline-block">
+              <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-muted)] hidden xl:inline-block">
                 Mensual
               </span>
             </div>
 
-            {/* Desktop Navigation Tabs */}
-            <nav aria-label="Navegación principal" className="hidden lg:flex items-center gap-1 p-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] ml-2">
-              <Link
-                href="/"
-                className="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-              >
-                <LayoutDashboard className="w-3.5 h-3.5" strokeWidth={1.75} />
-                <span>Inicio</span>
-              </Link>
-              <Link
-                href="/analytics"
-                aria-current="page"
-                className="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono font-semibold bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] shadow-sm"
-              >
-                <TrendingUp className="w-3.5 h-3.5" strokeWidth={1.75} />
-                <span>Analítica</span>
-              </Link>
-              <Link
-                href="/plan"
-                className="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-              >
-                <Calculator className="w-3.5 h-3.5" strokeWidth={1.75} />
-                <span>Plan</span>
-              </Link>
-              <Link
-                href="/muro"
-                className="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-              >
-                <Inbox className="w-3.5 h-3.5" strokeWidth={1.75} />
-                <span>Muro</span>
-              </Link>
-              <Link
-                href="/settings"
-                className="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
-                <span>Ajustes</span>
-              </Link>
+            {/* Desktop Navigation Tabs (6 Primary Routes) */}
+            <nav
+              aria-label="Navegación principal"
+              className="hidden lg:flex items-center gap-0.5 p-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] ml-1"
+            >
+              {PRIMARY_NAV_ITEMS.map((item) => {
+                const Icon = ANALYTICS_NAV_ICONS[item.id];
+                const isActive = isNavItemActive(item, '/analytics');
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono transition-colors whitespace-nowrap ${
+                      isActive
+                        ? 'font-semibold bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] shadow-sm'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
             </nav>
           </div>
 
-          {/* Right: Month Selector + Theme + Fullscreen */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            {/* Month Navigator Controls */}
-            <div className="flex items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] p-0.5">
+          {/* Right: Month Selector (sm+) + Single Theme Toggle + Compact Settings + Fullscreen */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Month Navigator Controls (Desktop & Tablet) */}
+            <div className="hidden sm:flex items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] p-0.5">
               <button
+                type="button"
                 onClick={handlePrevMonth}
                 disabled={loading}
                 className="p-1 rounded text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer disabled:opacity-40"
@@ -278,12 +281,13 @@ export default function AnalyticsPage() {
                 <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
               </button>
 
-              <div className="px-2.5 text-xs font-mono font-semibold text-[var(--text-primary)] tracking-tight flex items-center gap-1.5 whitespace-nowrap min-w-[100px] justify-center">
+              <div className="px-2.5 text-xs font-mono font-semibold text-[var(--text-primary)] tracking-tight flex items-center gap-1.5 whitespace-nowrap min-w-[104px] justify-center">
                 <Calendar className="w-3 h-3 text-[var(--text-muted)]" strokeWidth={1.75} />
                 <span>{data?.monthLabel || 'Cargando...'}</span>
               </div>
 
               <button
+                type="button"
                 onClick={handleNextMonth}
                 disabled={loading}
                 className="p-1 rounded text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer disabled:opacity-40"
@@ -296,9 +300,10 @@ export default function AnalyticsPage() {
             {/* Dropdown de Meses Disponibles */}
             {data && data.availableMonths.length > 0 && (
               <select
+                aria-label="Seleccionar mes"
                 value={selectedMonth}
                 onChange={(e) => fetchAnalytics(e.target.value)}
-                className="hidden md:block py-1 px-2 rounded-lg bg-[var(--surface)] border border-[var(--border-hairline)] text-xs font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)] transition-colors cursor-pointer"
+                className="hidden xl:block py-1 px-2 rounded-lg bg-[var(--surface)] border border-[var(--border-hairline)] text-xs font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)] transition-colors cursor-pointer"
               >
                 {data.availableMonths.map((m) => (
                   <option key={m} value={m} className="bg-[var(--surface)] text-[var(--text-primary)]">
@@ -308,16 +313,79 @@ export default function AnalyticsPage() {
               </select>
             )}
 
-            <ThemeToggle variant="icon" className="sm:hidden" />
-            <ThemeToggle variant="pill" className="hidden sm:inline-flex" />
+            {/* Single Responsive Theme Toggle */}
+            <ThemeToggle variant="responsive" />
+
+            {/* Compact Settings Access (<lg where desktop nav is hidden) */}
+            <Link
+              href="/settings"
+              aria-label="Ajustes"
+              title="Ajustes (Perfiles y Etiquetas)"
+              className="inline-flex lg:hidden items-center justify-center w-9 h-9 sm:w-auto sm:h-auto sm:p-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+            >
+              <SlidersHorizontal className="w-4 h-4 sm:w-3.5 sm:h-3.5" strokeWidth={1.75} />
+            </Link>
 
             {/* Fullscreen Button */}
             <button
+              type="button"
               onClick={toggleFullscreen}
               className="p-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer hidden sm:inline-flex"
               title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
             >
               {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.75} /> : <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.75} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Tactile Month Selector Sub-Bar (<sm) */}
+        <div className="sm:hidden border-t border-[var(--border-hairline)] bg-[var(--surface-subtle)]/70 px-4 py-2">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] p-1">
+            <button
+              type="button"
+              onClick={handlePrevMonth}
+              disabled={loading}
+              aria-label="Mes anterior"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] active:scale-95 transition-all cursor-pointer disabled:opacity-40"
+            >
+              <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
+            </button>
+
+            <div className="flex items-center justify-center gap-1.5 min-w-0 flex-1">
+              <Calendar className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" strokeWidth={1.75} />
+              {data && data.availableMonths.length > 0 ? (
+                <select
+                  aria-label="Seleccionar período mensual"
+                  value={selectedMonth}
+                  onChange={(e) => fetchAnalytics(e.target.value)}
+                  className="bg-transparent text-xs font-mono font-semibold text-[var(--text-primary)] focus:outline-none text-center cursor-pointer truncate max-w-full"
+                >
+                  {!data.availableMonths.includes(selectedMonth) && selectedMonth && (
+                    <option value={selectedMonth} className="bg-[var(--surface)] text-[var(--text-primary)]">
+                      {data.monthLabel}
+                    </option>
+                  )}
+                  {data.availableMonths.map((m) => (
+                    <option key={m} value={m} className="bg-[var(--surface)] text-[var(--text-primary)]">
+                      {m === selectedMonth ? data.monthLabel : m}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="text-xs font-mono font-semibold text-[var(--text-primary)] truncate">
+                  {data?.monthLabel || 'Cargando...'}
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleNextMonth}
+              disabled={loading}
+              aria-label="Mes siguiente"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] active:scale-95 transition-all cursor-pointer disabled:opacity-40"
+            >
+              <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
             </button>
           </div>
         </div>

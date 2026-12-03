@@ -36,5 +36,13 @@ Esta carpeta contiene la documentación oficial, modelado y especificaciones té
    * Refactor de navegación móvil (Opción 1): Dock inferior de 5 tabs puros (`md:hidden`), utilidades compactas y menú `⋯` (`Bot`, `Webhook`, `Lock`) en `HeaderBar`, y eliminación de duplicaciones.
 15. [`SPEC_USER_CLASSIFICATION_DONUTS.md`](./SPEC_USER_CLASSIFICATION_DONUTS.md):
    * Gráficos de tarta (Donut) de clasificación genéricos por usuario registrado (`1..N` usuarios) para eliminar ambigüedad en `Favor 100%`, `Deuda Propia` y `Personal` en Dashboard y `/analytics`.
-16. [`ROADMAP_UI.md`](./ROADMAP_UI.md):
+16. [`SPEC_MOBILE_NAVBAR_FIX_AND_DUAL_THEME_TOGGLE.md`](./SPEC_MOBILE_NAVBAR_FIX_AND_DUAL_THEME_TOGGLE.md):
+   * Corrección de duplicación de `ThemeToggle` en mobile por colisión CSS Tailwind v4, compactación del header de `/analytics` y reorganización de navegación para 6 rutas desktop / 5 tabs en dock móvil.
+17. [`SPEC_COMPARATIVE_CUMULATIVE_EVOLUTION.md`](./SPEC_COMPARATIVE_CUMULATIVE_EVOLUTION.md):
+   * Evolución Acumulada comparativa multi-línea (`1..N` usuarios) en la vista `Todos` del Dashboard (`/`) con motor puro, leyenda interactiva y tooltip comparativo.
+18. [`SPEC_FIXED_EXPENSES_MODULE.md`](./SPEC_FIXED_EXPENSES_MODULE.md):
+   * Módulo dedicado de Gastos Fijos Mensuales (`/fijos`): ABM completo, vencimientos, registro contable `Pagado` (sin deuda) vs `Pagado con diferencia / deuda` (cero doble conteo) y backlog de integración con Telegram (`BOT-01`, `BOT-02`).
+19. [`SPEC_LEDGER_MONTHLY_FILTER.md`](./SPEC_LEDGER_MONTHLY_FILTER.md):
+   * Corte mensual por defecto (mes en curso) en el Libro de Movimientos (`/`) con navegador de meses, switch a `Historial total` (`ALL`), suma filtrada y atajos de búsqueda global.
+20. [`ROADMAP_UI.md`](./ROADMAP_UI.md):
    * Plan de ejecución estructurado en fases atómicas bajo la metodología Spec-Driven Development (SDD).

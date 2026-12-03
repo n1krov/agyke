@@ -4,6 +4,10 @@ import type {
   AnalyticsInteractionUserMeta,
   AnalyticsUserContribution,
   ClassificationType,
+  ComparativeCumulativePoint,
+  ComparativeCumulativeTimelineResult,
+  CumulativeUserMeta,
+  CumulativeUserPoint,
   UserClassificationBreakdown,
   UserClassificationSlice,
 } from '../types/database';
@@ -377,5 +381,157 @@ export function buildInteractionTimelineByUser(
   return {
     interactionUsers,
     interactionTimeline,
+  };
+}
+
+const SHORT_MONTHS_ES = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+] as const;
+
+export function toCalendarDateKey(isoDate: string): string | null {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) {
+    return null;
+  }
+
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Argentina/Buenos_Aires',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(parsed);
+
+    const year = parts.find((p) => p.type === 'year')?.value;
+    const month = parts.find((p) => p.type === 'month')?.value;
+    const day = parts.find((p) => p.type === 'day')?.value;
+    if (year && month && day) {
+      return `${year}-${month}-${day}`;
+    }
+  } catch {
+    // Fallback determinista en UTC
+  }
+
+  return parsed.toISOString().slice(0, 10);
+}
+
+function formatDateKeyShortLabel(dateKey: string): string {
+  const parts = dateKey.split('-');
+  if (parts.length !== 3) return dateKey;
+  const monthIdx = Number(parts[1]) - 1;
+  const day = Number(parts[2]);
+  if (!Number.isInteger(monthIdx) || monthIdx < 0 || monthIdx > 11 || !Number.isInteger(day)) {
+    return dateKey;
+  }
+  return `${String(day).padStart(2, '0')} ${SHORT_MONTHS_ES[monthIdx]}`;
+}
+
+export function buildComparativeCumulativeTimeline(
+  users: readonly PerUserInputUser[],
+  transactions: readonly PerUserInputTransaction[]
+): ComparativeCumulativeTimelineResult {
+  const orderedUsers = collectOrderedUsers(users, transactions);
+
+  const groupedByDate = new Map<
+    string,
+    Record<string, { daily: number; count: number }>
+  >();
+
+  for (const tx of transactions) {
+    const dateKey = toCalendarDateKey(tx.created_at);
+    if (!dateKey) continue;
+
+    let dayBucket = groupedByDate.get(dateKey);
+    if (!dayBucket) {
+      dayBucket = {};
+      for (const u of orderedUsers) {
+        dayBucket[u.id] = { daily: 0, count: 0 };
+      }
+      groupedByDate.set(dateKey, dayBucket);
+    }
+
+    const slot = dayBucket[tx.user_id];
+    if (!slot) continue;
+
+    slot.daily += parseSafeAmount(tx.amount);
+    slot.count += 1;
+  }
+
+  const sortedDateKeys = Array.from(groupedByDate.keys()).sort((a, b) =>
+    a.localeCompare(b)
+  );
+
+  const runningAccum: Record<string, number> = {};
+  const runningCount: Record<string, number> = {};
+  for (const u of orderedUsers) {
+    runningAccum[u.id] = 0;
+    runningCount[u.id] = 0;
+  }
+
+  let runningGrandTotal = 0;
+  let totalCount = 0;
+  const points: ComparativeCumulativePoint[] = [];
+
+  for (const dateKey of sortedDateKeys) {
+    const dayBucket = groupedByDate.get(dateKey)!;
+    const byUser: Record<string, CumulativeUserPoint> = {};
+    let totalDaily = 0;
+
+    for (const u of orderedUsers) {
+      const slot = dayBucket[u.id] ?? { daily: 0, count: 0 };
+      const daily = roundMoney(slot.daily);
+      runningAccum[u.id] = roundMoney(runningAccum[u.id] + daily);
+      runningCount[u.id] += slot.count;
+      totalDaily = roundMoney(totalDaily + daily);
+      totalCount += slot.count;
+
+      byUser[u.id] = {
+        accum: runningAccum[u.id],
+        daily,
+        count: slot.count,
+        cumCount: runningCount[u.id],
+      };
+    }
+
+    runningGrandTotal = roundMoney(runningGrandTotal + totalDaily);
+
+    points.push({
+      dateKey,
+      dateLabel: formatDateKeyShortLabel(dateKey),
+      totalDaily,
+      totalAccum: runningGrandTotal,
+      byUser,
+    });
+  }
+
+  const usersMeta: CumulativeUserMeta[] = orderedUsers.map((u) => {
+    const totalAccum = roundMoney(runningAccum[u.id] ?? 0);
+    const percentage =
+      runningGrandTotal > 0 ? Math.round((totalAccum / runningGrandTotal) * 100) : 0;
+    return {
+      id: u.id,
+      name: u.displayName,
+      totalAccum,
+      totalCount: runningCount[u.id] ?? 0,
+      percentage,
+    };
+  });
+
+  return {
+    users: usersMeta,
+    points,
+    grandTotal: runningGrandTotal,
+    totalCount,
   };
 }

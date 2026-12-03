@@ -121,3 +121,105 @@ export interface AnalyticsInteractionUserMeta {
   totalAccum: number;
   totalCount: number;
 }
+
+export interface CumulativeUserMeta {
+  id: string;
+  name: string;
+  totalAccum: number;
+  totalCount: number;
+  percentage: number;
+}
+
+export interface CumulativeUserPoint {
+  accum: number;
+  daily: number;
+  count: number;
+  cumCount: number;
+}
+
+export interface ComparativeCumulativePoint {
+  dateKey: string;
+  dateLabel: string;
+  totalDaily: number;
+  totalAccum: number;
+  byUser: Record<string, CumulativeUserPoint>;
+}
+
+export interface ComparativeCumulativeTimelineResult {
+  users: CumulativeUserMeta[];
+  points: ComparativeCumulativePoint[];
+  grandTotal: number;
+  totalCount: number;
+}
+
+export type FixedExpenseCategory =
+  | 'Vivienda'
+  | 'Servicios'
+  | 'Suscripciones'
+  | 'Impuestos'
+  | 'Seguros'
+  | 'Otros';
+
+export type FixedPaymentMode = 'settled' | 'with_debt';
+
+export type FixedExpenseDueStatus = 'paid' | 'overdue' | 'due_soon' | 'upcoming';
+
+export interface FixedExpense {
+  id: string;
+  name: string;
+  amount: number;
+  due_day: number;
+  category: FixedExpenseCategory;
+  default_payer_id: string | null;
+  notes: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FixedExpensePayment {
+  id: string;
+  fixed_expense_id: string;
+  period_month: string;
+  payment_mode: FixedPaymentMode;
+  paid_amount: number;
+  debt_amount: number;
+  payer_user_id: string;
+  primary_transaction_id: string | null;
+  debt_transaction_id: string | null;
+  notes: string | null;
+  paid_at: string;
+}
+
+export interface FixedExpenseMonthlyItem extends FixedExpense {
+  payment: FixedExpensePayment | null;
+  due_status: FixedExpenseDueStatus;
+  effective_due_date: string;
+  days_until_due: number;
+}
+
+export interface FixedExpensesMonthlySummary {
+  totalExpected: number;
+  totalPaid: number;
+  totalPending: number;
+  paidCount: number;
+  pendingCount: number;
+  overdueCount: number;
+  totalDebtGenerated: number;
+  nextDueItem: {
+    id: string;
+    name: string;
+    effective_due_date: string;
+    days_until_due: number;
+    amount: number;
+  } | null;
+}
+
+export interface FixedExpensesApiPayload {
+  periodMonth: string;
+  items: FixedExpenseMonthlyItem[];
+  inactiveItems: FixedExpense[];
+  users: User[];
+  summary: FixedExpensesMonthlySummary;
+  migrationRequired: boolean;
+}

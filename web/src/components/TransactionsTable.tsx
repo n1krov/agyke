@@ -1,5 +1,25 @@
-import React, { useState, useMemo } from 'react';
-import { Search, Filter, Receipt, Tag as TagIcon, ChevronRight, Users as UsersIcon } from 'lucide-react';
+'use client';
+
+import React, { useState, useMemo, useCallback } from 'react';
+import {
+  Search,
+  Filter,
+  Receipt,
+  Tag as TagIcon,
+  ChevronRight,
+  ChevronLeft,
+  Calendar,
+  History,
+  Users as UsersIcon,
+} from 'lucide-react';
+import {
+  extractAvailableMonths,
+  filterTransactionsByPeriod,
+  formatMonthLabels,
+  getAdjacentMonthKey,
+  getCurrentMonthKey,
+  type LedgerPeriodSelection,
+} from '@/shared/lib/ledger-period';
 import { BadgeClassification } from './BadgeClassification';
 import { UserAvatar } from './UserAvatar';
 import { TagBadge } from './TagBadge';
@@ -18,6 +38,14 @@ interface TransactionsTableProps {
 
 type FilterOption = 'ALL' | ClassificationType;
 
+const FILTERS: { id: FilterOption; label: string }[] = [
+  { id: 'ALL', label: 'Todos' },
+  { id: '50', label: '50/50' },
+  { id: '100', label: 'Favor 100%' },
+  { id: '-100', label: 'Deuda Propia' },
+  { id: '0', label: 'Personal' },
+];
+
 export const TransactionsTable: React.FC<TransactionsTableProps> = ({
   transactions,
   users = [],
@@ -25,11 +53,52 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
   onUpdateTransactionTags,
   onTagCreated,
 }) => {
+  const [currentMonthKey] = useState<string>(() => getCurrentMonthKey());
+  const [selectedPeriod, setSelectedPeriod] = useState<LedgerPeriodSelection>(
+    () => getCurrentMonthKey()
+  );
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<FilterOption>('ALL');
   const [selectedUserId, setSelectedUserId] = useState<string>('ALL');
   const [selectedTagId, setSelectedTagId] = useState<string>('ALL');
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
+
+  const availableMonths = useMemo(
+    () => extractAvailableMonths(transactions, currentMonthKey),
+    [transactions, currentMonthKey]
+  );
+
+  const effectivePeriod: LedgerPeriodSelection = useMemo(() => {
+    if (selectedPeriod === 'ALL') return 'ALL';
+    if (availableMonths.some((m) => m.key === selectedPeriod)) {
+      return selectedPeriod;
+    }
+    return currentMonthKey;
+  }, [selectedPeriod, availableMonths, currentMonthKey]);
+
+  const isAllHistory = effectivePeriod === 'ALL';
+
+  const prevMonthKey = useMemo(() => {
+    if (isAllHistory) return null;
+    return getAdjacentMonthKey(availableMonths, effectivePeriod, 'prev');
+  }, [isAllHistory, availableMonths, effectivePeriod]);
+
+  const nextMonthKey = useMemo(() => {
+    if (isAllHistory) return null;
+    return getAdjacentMonthKey(availableMonths, effectivePeriod, 'next');
+  }, [isAllHistory, availableMonths, effectivePeriod]);
+
+  const latestNonEmptyMonth = useMemo(
+    () => availableMonths.find((m) => m.count > 0) || null,
+    [availableMonths]
+  );
+
+  const activeMonthLabels = useMemo(() => {
+    if (isAllHistory) {
+      return { shortLabel: 'Historial completo', longLabel: 'Historial completo' };
+    }
+    return formatMonthLabels(effectivePeriod);
+  }, [isAllHistory, effectivePeriod]);
 
   const userOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -57,9 +126,8 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
     [transactions, selectedTxId]
   );
 
-  const filtered = useMemo(() => {
-    const q = searchTerm.toLowerCase().trim();
-    return transactions.filter((tx) => {
+  const matchesSecondaryFilters = useCallback(
+    (tx: Transaction, q: string) => {
       const displayName = getUserDisplayName(tx.users, 'Usuario');
       const matchesSearch =
         !q ||
@@ -72,23 +140,53 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
         selectedFilter === 'ALL' || tx.classification === selectedFilter;
 
       const matchesUser =
-        effectiveSelectedUserId === 'ALL' || tx.user_id === effectiveSelectedUserId;
+        effectiveSelectedUserId === 'ALL' ||
+        tx.user_id === effectiveSelectedUserId;
 
       const matchesTag =
         selectedTagId === 'ALL' ||
         (tx.tags || []).some((t) => t.id === selectedTagId);
 
       return matchesSearch && matchesFilter && matchesUser && matchesTag;
-    });
-  }, [transactions, searchTerm, selectedFilter, effectiveSelectedUserId, selectedTagId]);
+    },
+    [selectedFilter, effectiveSelectedUserId, selectedTagId]
+  );
 
-  const FILTERS: { id: FilterOption; label: string }[] = [
-    { id: 'ALL', label: 'Todos' },
-    { id: '50', label: '50/50' },
-    { id: '100', label: 'Favor 100%' },
-    { id: '-100', label: 'Deuda Propia' },
-    { id: '0', label: 'Personal' },
-  ];
+  const periodTransactions = useMemo(
+    () => filterTransactionsByPeriod(transactions, effectivePeriod),
+    [transactions, effectivePeriod]
+  );
+
+  const filtered = useMemo(() => {
+    const q = searchTerm.toLowerCase().trim();
+    return periodTransactions.filter((tx) => matchesSecondaryFilters(tx, q));
+  }, [periodTransactions, searchTerm, matchesSecondaryFilters]);
+
+  const filteredTotalAmount = useMemo(
+    () => filtered.reduce((acc, tx) => acc + Number(tx.amount), 0),
+    [filtered]
+  );
+
+  const hasSecondaryFilters =
+    Boolean(searchTerm.trim()) ||
+    selectedFilter !== 'ALL' ||
+    effectiveSelectedUserId !== 'ALL' ||
+    selectedTagId !== 'ALL';
+
+  const allHistoryMatchesCount = useMemo(() => {
+    if (isAllHistory || !hasSecondaryFilters || filtered.length > 0) {
+      return 0;
+    }
+    const q = searchTerm.toLowerCase().trim();
+    return transactions.filter((tx) => matchesSecondaryFilters(tx, q)).length;
+  }, [
+    isAllHistory,
+    hasSecondaryFilters,
+    filtered.length,
+    searchTerm,
+    transactions,
+    matchesSecondaryFilters,
+  ]);
 
   const handleUpdateTags = (txId: string, updatedTags: Tag[]) => {
     if (onUpdateTransactionTags) {
@@ -102,75 +200,231 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
     }
   };
 
-  const resetAllFilters = () => {
+  const resetSecondaryFilters = () => {
     setSearchTerm('');
     setSelectedFilter('ALL');
     setSelectedUserId('ALL');
     setSelectedTagId('ALL');
   };
 
-  const hasActiveFilters =
-    Boolean(searchTerm) ||
-    selectedFilter !== 'ALL' ||
-    effectiveSelectedUserId !== 'ALL' ||
-    selectedTagId !== 'ALL';
+  const renderEmptyState = (compact: boolean) => {
+    const isEmptyMonthWithoutFilters =
+      !isAllHistory && !hasSecondaryFilters && periodTransactions.length === 0;
+
+    return (
+      <div
+        className={`flex flex-col items-center justify-center gap-2 text-center text-[var(--text-muted)] ${
+          compact ? 'py-10 px-4' : 'py-12 px-6'
+        }`}
+      >
+        <Filter
+          className="w-6 h-6 text-[var(--text-muted)] mb-1"
+          strokeWidth={1.5}
+        />
+        <p className="text-xs font-mono font-medium text-[var(--text-primary)]">
+          {isEmptyMonthWithoutFilters
+            ? `Sin movimientos registrados en ${activeMonthLabels.longLabel}`
+            : 'No se encontraron movimientos'}
+        </p>
+        <p className="text-xs text-[var(--text-muted)] max-w-sm">
+          {isEmptyMonthWithoutFilters
+            ? 'Este mes todavía no tiene gastos cargados. Podés consultar otro mes o ver el historial completo.'
+            : allHistoryMatchesCount > 0
+              ? `No hay coincidencias en ${activeMonthLabels.shortLabel}, pero encontramos ${allHistoryMatchesCount} en otros meses.`
+              : 'Modificá la búsqueda, el mes o limpiá los filtros activos.'}
+        </p>
+
+        <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
+          {allHistoryMatchesCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectedPeriod('ALL')}
+              className="px-3 py-1.5 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              Ver en todo el historial ({allHistoryMatchesCount})
+            </button>
+          )}
+
+          {isEmptyMonthWithoutFilters &&
+            latestNonEmptyMonth &&
+            latestNonEmptyMonth.key !== effectivePeriod && (
+              <button
+                type="button"
+                onClick={() => setSelectedPeriod(latestNonEmptyMonth.key)}
+                className="px-3 py-1.5 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+              >
+                Ver {latestNonEmptyMonth.shortLabel} ({latestNonEmptyMonth.count})
+              </button>
+            )}
+
+          {!isAllHistory && transactions.length > 0 && allHistoryMatchesCount === 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectedPeriod('ALL')}
+              className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] hover:border-[var(--border-hover)] text-xs font-mono text-[var(--text-primary)] transition-colors cursor-pointer"
+            >
+              Ver todo el historial
+            </button>
+          )}
+
+          {hasSecondaryFilters && (
+            <button
+              type="button"
+              onClick={resetSecondaryFilters}
+              className="px-3 py-1.5 text-xs font-mono text-[var(--text-primary)] underline underline-offset-4 cursor-pointer"
+            >
+              Limpiar filtros
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <>
       <div className="rounded-2xl hairline-card overflow-hidden flex flex-col transition-colors">
         {/* Table Header Controls */}
         <div className="p-4 sm:p-6 border-b border-[var(--border-hairline)] flex flex-col gap-3.5 bg-[var(--surface)]">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Top Row: Title + Monthly Cutoff Selector */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
             <div>
               <h2 className="text-sm sm:text-base font-semibold text-[var(--text-primary)] font-mono uppercase tracking-wider flex items-center gap-2">
                 <Receipt
-                  className="w-4 h-4 text-[var(--text-secondary)]"
+                  className="w-4 h-4 text-[var(--text-secondary)] shrink-0"
                   strokeWidth={1.75}
                 />
                 Libro de Movimientos
               </h2>
-              <p className="text-xs text-[var(--text-muted)] font-mono mt-0.5">
-                {filtered.length} de {transactions.length} registros · Haz clic
-                en un movimiento para ver su detalle y etiquetas
+              <p className="text-xs text-[var(--text-muted)] font-mono mt-0.5 tabular-nums">
+                {activeMonthLabels.shortLabel} · {filtered.length}{' '}
+                {filtered.length === 1 ? 'movimiento' : 'movimientos'}
+                {!isAllHistory && ` (de ${transactions.length} totales)`}
+                {filtered.length > 0 &&
+                  ` · $${filteredTotalAmount.toLocaleString('es-AR')}`}
               </p>
             </div>
 
-            {/* Search Bar & Classification Chips */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-              {/* Search Box */}
-              <div className="relative w-full sm:w-60">
-                <Search
-                  className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  strokeWidth={1.75}
-                />
-                <input
-                  type="text"
-                  placeholder="Buscar concepto, pagador o #tag..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-primary)] transition-colors font-mono"
-                />
+            {/* Period Navigator (Mes Actual por defecto + Switch Historial Total) */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => prevMonthKey && setSelectedPeriod(prevMonthKey)}
+                  disabled={isAllHistory || !prevMonthKey}
+                  aria-label="Mes anterior"
+                  title="Mes anterior"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface)] transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
+                </button>
+
+                <div className="relative inline-flex items-center gap-1.5 px-2">
+                  <Calendar
+                    className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0 pointer-events-none"
+                    strokeWidth={1.75}
+                  />
+                  <select
+                    aria-label="Filtrar movimientos por mes"
+                    value={isAllHistory ? '' : effectivePeriod}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val) setSelectedPeriod(val);
+                    }}
+                    className="bg-transparent text-xs font-mono font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer pr-1 py-1"
+                  >
+                    {isAllHistory && (
+                      <option value="" disabled className="bg-[var(--surface)] text-[var(--text-muted)]">
+                        Elegir mes...
+                      </option>
+                    )}
+                    {availableMonths.map((m) => (
+                      <option
+                        key={m.key}
+                        value={m.key}
+                        className="bg-[var(--surface)] text-[var(--text-primary)]"
+                      >
+                        {m.shortLabel} ({m.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => nextMonthKey && setSelectedPeriod(nextMonthKey)}
+                  disabled={isAllHistory || !nextMonthKey}
+                  aria-label="Mes siguiente"
+                  title="Mes siguiente"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface)] transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                </button>
               </div>
 
-              {/* Classification Pills */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 touch-pan-x">
-                {FILTERS.map((f) => {
-                  const active = selectedFilter === f.id;
-                  return (
-                    <button
-                      key={f.id}
-                      onClick={() => setSelectedFilter(f.id)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-mono transition-all whitespace-nowrap cursor-pointer ${
-                        active
-                          ? 'bg-[var(--brand-accent)] text-[var(--canvas)] font-semibold shadow-sm'
-                          : 'bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-hover)]'
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedPeriod(isAllHistory ? currentMonthKey : 'ALL')
+                }
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-mono transition-all whitespace-nowrap cursor-pointer ${
+                  isAllHistory
+                    ? 'bg-[var(--brand-accent)] text-[var(--canvas)] font-semibold shadow-sm'
+                    : 'bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-hover)]'
+                }`}
+              >
+                <History className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>Historial total</span>
+              </button>
+
+              {effectivePeriod !== currentMonthKey && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedPeriod(currentMonthKey)}
+                  className="px-2.5 py-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  Mes actual
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Search Bar & Classification Chips */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-2.5 border-t border-[var(--border-hairline)]">
+            {/* Search Box */}
+            <div className="relative w-full sm:w-64">
+              <Search
+                className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                strokeWidth={1.75}
+              />
+              <input
+                type="text"
+                placeholder="Buscar concepto, pagador o #tag..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-primary)] transition-colors font-mono"
+              />
+            </div>
+
+            {/* Classification Pills */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 touch-pan-x">
+              {FILTERS.map((f) => {
+                const active = selectedFilter === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setSelectedFilter(f.id)}
+                    className={`px-2.5 py-1 rounded-md text-xs font-mono transition-all whitespace-nowrap cursor-pointer ${
+                      active
+                        ? 'bg-[var(--brand-accent)] text-[var(--canvas)] font-semibold shadow-sm'
+                        : 'bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-hover)]'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -252,26 +506,7 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
         {/* Mobile Card Feed View (block sm:hidden) */}
         <div className="block sm:hidden">
           {filtered.length === 0 ? (
-            <div className="py-10 px-4 text-center text-[var(--text-muted)]">
-              <Filter
-                className="w-6 h-6 text-[var(--text-muted)] mx-auto mb-2"
-                strokeWidth={1.5}
-              />
-              <p className="text-xs font-mono font-medium text-[var(--text-primary)]">
-                No se encontraron movimientos
-              </p>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                Modifica la búsqueda o limpia los filtros.
-              </p>
-              {hasActiveFilters && (
-                <button
-                  onClick={resetAllFilters}
-                  className="mt-3 text-xs font-mono text-[var(--text-primary)] underline underline-offset-4 cursor-pointer"
-                >
-                  Limpiar filtros
-                </button>
-              )}
-            </div>
+            renderEmptyState(true)
           ) : (
             <div className="p-3 space-y-2.5">
               {filtered.map((tx) => {
@@ -391,31 +626,7 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
             <tbody className="divide-y divide-[var(--border-hairline)]">
               {filtered.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={6}
-                    className="py-12 text-center text-[var(--text-muted)]"
-                  >
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <Filter
-                        className="w-6 h-6 text-[var(--text-muted)] mb-1"
-                        strokeWidth={1.5}
-                      />
-                      <p className="text-xs font-mono font-medium text-[var(--text-primary)]">
-                        No se encontraron transacciones
-                      </p>
-                      <p className="text-xs text-[var(--text-muted)]">
-                        Modifica la búsqueda o limpia los filtros.
-                      </p>
-                      {hasActiveFilters && (
-                        <button
-                          onClick={resetAllFilters}
-                          className="mt-2 text-xs font-mono text-[var(--text-primary)] underline underline-offset-4 cursor-pointer"
-                        >
-                          Limpiar filtros
-                        </button>
-                      )}
-                    </div>
-                  </td>
+                  <td colSpan={6}>{renderEmptyState(false)}</td>
                 </tr>
               ) : (
                 filtered.map((tx) => {

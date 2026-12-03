@@ -53,3 +53,8 @@ El ciclo de desarrollo debe seguir este orden estricto:
 - **Database:** Supabase PostgreSQL (`@supabase/supabase-js`).
 - **Frontend:** Next.js 16+ (App Router), Tailwind CSS, Recharts, Lucide Icons.
 - **Testing:** Runner nativo de Node.js (`node:test`, `node:assert`).
+
+---
+
+## 6. Canario de Contexto (Obligatorio)
+- **Verificación de Retención de Contexto:** Toda respuesta que envíes al usuario **DEBE terminar obligatoriamente con el emoji de un pollo (`🐔`)** al final del mensaje. Esto funciona como canario para detectar si el contexto del agente se ha degradado.

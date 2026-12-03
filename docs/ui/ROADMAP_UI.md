@@ -137,5 +137,26 @@ Este documento desglosa el plan de ejecución atómico para implementar el siste
 - [x] **Tarea UI-75:** Filtro Rápido por Usuario (con avatares dinámicos) en el Libro de Movimientos (`TransactionsTable.tsx`).
 - [x] **Tarea UI-76:** Generalización `1..N` en Analítica Mensual (`/analytics`: Donuts, Paridad, Cara a Cara e Interacción Temporal) y Verificación Integral CI.
 
+---
+
+### Fase 17: Fix Integral de Navbar Mobile, Evolución Acumulada Comparativa y Corte Mensual del Libro (`SPEC_MOBILE_NAVBAR_FIX_AND_DUAL_THEME_TOGGLE.md`, `SPEC_COMPARATIVE_CUMULATIVE_EVOLUTION.md`, `SPEC_LEDGER_MONTHLY_FILTER.md`)
+- [x] **Tarea UI-77:** Refactor de `ThemeToggle.tsx` a instancia única responsiva con `tailwind-merge` y corrección de navbar mobile en `HeaderBar.tsx` y `/analytics`.
+- [x] **Tarea UI-78:** Actualización de navegación global (`src/lib/navigation.ts`: 6 rutas desktop con `/fijos` y 5 tabs puros en `MobileBottomDock`), acceso a `/settings` en todos los viewports y tests (`src/tests/navigation.test.ts`).
+- [x] **Tarea UI-79:** Motor puro `buildComparativeCumulativeTimeline` (`1..N` usuarios, agrupación diaria con carry-forward) y tests unitarios en `src/tests/classification-breakdown.test.ts`.
+- [x] **Tarea UI-80:** Evolución Acumulada comparativa multi-línea en `AnalyticsSection.tsx` (vista `Todos` con 1 línea por usuario, leyenda interactiva y tooltip comparativo).
+- [x] **Tarea UI-85:** Módulo puro de períodos mensuales `src/lib/ledger-period.ts` y suite de tests `src/tests/ledger-period.test.ts`.
+- [x] **Tarea UI-86:** Corte mensual por defecto (mes en curso) con navegador `[ ‹ Mes › ]`, switch `Historial total`, suma filtrada y estados vacíos inteligentes en `TransactionsTable.tsx`.
+
+---
+
+### Fase 18: Módulo de Gastos Fijos Mensuales `/fijos` (`SPEC_FIXED_EXPENSES_MODULE.md`)
+- [x] **Tarea UI-81:** Esquema SQL idempotente (`fixed_expenses`, `fixed_expense_payments`), contratos TypeScript y motor contable puro (`src/services/fixed-expenses.ts` + `src/tests/fixed-expenses.test.ts`).
+- [x] **Tarea UI-82:** Endpoints REST de Gastos Fijos (`/api/fixed-expenses`, `/api/fixed-expenses/[id]`, `/api/fixed-expenses/[id]/pay`) con registro contable `Pagado` vs `Con diferencia` y recálculo de `updateBalance()`.
+- [x] **Tarea UI-83:** Página dedicada `/fijos` y componentes modulares (`FixedExpenseCard`, `FixedExpenseFormModal`, `FixedExpensePaymentModal`) en Dual Theme y Mobile-First.
+- [x] **Tarea UI-84:** Verificación integral de CI (`bun test`, transpilación, `npm run board`) y sincronización final de bitácora.
+
+> **Backlog Futuro (Telegram):** `BOT-01` (comando `/fijos` para consulta mensual) y `BOT-02` (consultas en lenguaje natural con Gemini y alertas de vencimientos) registrados en `docs/board.json`.
+
+
 
 

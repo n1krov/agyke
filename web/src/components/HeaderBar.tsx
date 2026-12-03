@@ -9,6 +9,7 @@ import {
   Lock,
   LayoutDashboard,
   TrendingUp,
+  CalendarClock,
   Calculator,
   Inbox,
   SlidersHorizontal,
@@ -30,6 +31,7 @@ import { ThemeToggle } from './ThemeToggle';
 const NAV_ICONS: Record<NavItemId, LucideIcon> = {
   home: LayoutDashboard,
   analytics: TrendingUp,
+  fixed: CalendarClock,
   plan: Calculator,
   muro: Inbox,
   settings: SlidersHorizontal,
@@ -54,6 +56,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
   const mobileMenuOpen = menuOpenPath === pathname;
   const pendingBadge = formatPendingBadge(pendingQueueCount);
+  const isSettingsActive = pathname === '/settings' || pathname.startsWith('/settings/');
 
   useEffect(() => {
     if (!mobileMenuOpen) {
@@ -96,10 +99,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
   return (
     <header className="sticky top-0 z-30 w-full border-b border-[var(--border-hairline)] bg-[var(--surface)]/90 backdrop-blur-md transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-15 flex items-center justify-between gap-3 sm:gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-15 flex items-center justify-between gap-2 sm:gap-3 lg:gap-4">
         {/* Left: Brand Monogram + Navigation Links */}
-        <div className="flex items-center gap-4 lg:gap-8 min-w-0">
-          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
+        <div className="flex items-center gap-3 lg:gap-6 min-w-0">
+          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
             {/* Minimalist Architectural Monogram */}
             <div className="w-8 h-8 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] flex items-center justify-center font-mono font-bold text-sm tracking-tighter transition-transform group-hover:scale-105 select-none">
               A
@@ -109,17 +112,17 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 <span className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
                   Agyke
                 </span>
-                <span className="hidden sm:inline-block text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-muted)] select-none">
+                <span className="hidden xl:inline-block text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-muted)] select-none">
                   Ledger
                 </span>
               </div>
             </div>
           </Link>
 
-          {/* Desktop Navigation Tabs (Editorial High-Contrast) */}
+          {/* Desktop Navigation Tabs (6 Primary Routes) */}
           <nav
             aria-label="Navegación principal"
-            className="hidden md:flex items-center gap-1 p-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)]"
+            className="hidden md:flex items-center gap-0.5 lg:gap-1 p-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)]"
           >
             {PRIMARY_NAV_ITEMS.map((link) => {
               const Icon = NAV_ICONS[link.id];
@@ -131,13 +134,13 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                   key={link.href}
                   href={link.href}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                  className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-md text-xs font-medium transition-all whitespace-nowrap ${
                     isActive
                       ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-sm border border-[var(--border-hairline)] font-semibold'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface)]/50'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                   <span>{link.label}</span>
                   {badge !== null && (
                     <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
@@ -150,24 +153,24 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           </nav>
         </div>
 
-        {/* Right: Actions, Theme Switcher, Minimal Webhook Status & Mobile Utility Menu */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        {/* Right: Actions, Single Responsive Theme Toggle, Minimal Webhook Status & Mobile Utility Menu */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Micro-pill alert if pending items on non-muro screens */}
           {pendingBadge !== null && pathname !== '/muro' && (
             <Link
               href="/muro"
-              className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 h-9 sm:h-auto sm:py-1 rounded-lg sm:rounded-md bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-xs font-mono font-medium hover:bg-amber-500/20 transition-all"
+              className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 h-9 sm:h-auto sm:py-1 rounded-lg sm:rounded-md bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-xs font-mono font-medium hover:bg-amber-500/20 transition-all shrink-0"
               title="Hay comprobantes pendientes de clasificar en el Muro"
             >
               <Clock className="w-3.5 h-3.5 sm:w-3 sm:h-3" strokeWidth={1.75} />
-              <span className="hidden sm:inline">{pendingBadge} en Muro</span>
-              <span className="sm:hidden">{pendingBadge}</span>
-              <ArrowRight className="w-3 h-3 hidden sm:inline" strokeWidth={1.75} />
+              <span className="hidden lg:inline">{pendingBadge} en Muro</span>
+              <span className="lg:hidden">{pendingBadge}</span>
+              <ArrowRight className="w-3 h-3 hidden lg:inline" strokeWidth={1.75} />
             </Link>
           )}
 
-          {/* Minimalist Webhook Status Dot (Desktop) */}
-          <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-secondary)] text-xs font-mono">
+          {/* Minimalist Webhook Status Dot (Large Desktop) */}
+          <div className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-secondary)] text-xs font-mono">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             <span className="text-[11px]">Webhook OK</span>
           </div>
@@ -179,7 +182,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               onClick={onRefresh}
               disabled={isLoading}
               aria-label="Sincronizar datos"
-              className="inline-flex sm:hidden items-center justify-center w-9 h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95 transition-all disabled:opacity-40 cursor-pointer"
+              className="inline-flex sm:hidden items-center justify-center w-9 h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95 transition-all disabled:opacity-40 cursor-pointer shrink-0"
               title={lastUpdated ? `Última sincronización: ${lastUpdated.toLocaleTimeString('es-AR')}` : 'Sincronizar'}
             >
               <RefreshCw
@@ -189,33 +192,71 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             </button>
           )}
 
-          {/* Theme Switcher Toggle: icon on mobile, pill on sm+ (single instance per viewport) */}
-          <ThemeToggle variant="icon" className="sm:hidden" />
-          <ThemeToggle variant="pill" className="hidden sm:inline-flex" />
+          {/* Single Responsive Theme Switcher (icon on <sm, pill on sm+) */}
+          <ThemeToggle variant="responsive" />
 
-          {/* Mobile Overflow Utility Menu (Webhook status, Telegram Bot, Lock) */}
-          <div ref={mobileMenuRef} className="relative sm:hidden">
+          {/* Tablet Bridge Access to /settings (640px..767px where desktop nav is hidden & mobile dock has 5 tabs) */}
+          <Link
+            href="/settings"
+            aria-label="Ajustes"
+            title="Ajustes (Perfiles y Etiquetas)"
+            className={`hidden sm:inline-flex md:hidden items-center justify-center p-1.5 rounded-lg border transition-colors ${
+              isSettingsActive
+                ? 'border-[var(--text-primary)] bg-[var(--surface-subtle)] text-[var(--text-primary)]'
+                : 'border-[var(--border-hairline)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </Link>
+
+          {/* Mobile Overflow Utility Menu (Ajustes, Webhook status, Telegram Bot, Lock) */}
+          <div ref={mobileMenuRef} className="relative sm:hidden shrink-0">
             <button
               type="button"
               onClick={() => setMenuOpenPath((prev) => (prev === pathname ? null : pathname))}
               aria-haspopup="menu"
               aria-expanded={mobileMenuOpen}
               aria-label="Más opciones"
-              className={`inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-all active:scale-95 cursor-pointer ${
-                mobileMenuOpen
+              className={`relative inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-all active:scale-95 cursor-pointer ${
+                mobileMenuOpen || isSettingsActive
                   ? 'border-[var(--text-primary)] bg-[var(--surface-subtle)] text-[var(--text-primary)]'
                   : 'border-[var(--border-hairline)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]'
               }`}
             >
               <MoreHorizontal className="w-4 h-4" strokeWidth={1.75} />
+              {isSettingsActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[var(--text-primary)]"
+                />
+              )}
             </button>
 
             {mobileMenuOpen && (
               <div
                 role="menu"
                 aria-label="Utilidades de cuenta y sistema"
-                className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] shadow-xl shadow-black/15 dark:shadow-black/50 p-1.5 z-50"
+                className="absolute right-0 top-full mt-2 w-60 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] shadow-xl shadow-black/15 dark:shadow-black/50 p-1.5 z-50"
               >
+                <Link
+                  role="menuitem"
+                  href="/settings"
+                  onClick={() => setMenuOpenPath(null)}
+                  className={`flex items-center justify-between gap-2 w-full px-2.5 py-2.5 rounded-lg text-xs font-medium transition-colors ${
+                    isSettingsActive
+                      ? 'bg-[var(--surface-subtle)] text-[var(--text-primary)] font-semibold'
+                      : 'text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--text-secondary)]" strokeWidth={1.75} />
+                    <span>Ajustes y Perfiles</span>
+                  </span>
+                  <ArrowRight className="w-3 h-3 text-[var(--text-muted)]" strokeWidth={1.75} />
+                </Link>
+
+                <div className="my-1 border-t border-[var(--border-hairline)]" />
+
                 <div className="px-2.5 py-2 flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
                   <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -274,7 +315,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-[var(--text-primary)]' : ''}`}
                 strokeWidth={1.75}
               />
-              <span>Sync</span>
+              <span className="hidden lg:inline">Sync</span>
             </button>
           )}
 
@@ -284,9 +325,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             className="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-mono items-center gap-1.5 transition-colors"
+            title="Abrir Bot de Telegram"
           >
             <Send className="w-3 h-3" strokeWidth={1.75} />
-            <span>Bot</span>
+            <span className="hidden lg:inline">Bot</span>
           </a>
 
           {/* Desktop Lock / Logout Button */}

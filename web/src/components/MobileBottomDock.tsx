@@ -6,13 +6,14 @@ import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
   TrendingUp,
+  CalendarClock,
   Calculator,
   Inbox,
   SlidersHorizontal,
   type LucideIcon,
 } from 'lucide-react';
 import {
-  PRIMARY_NAV_ITEMS,
+  MOBILE_DOCK_NAV_ITEMS,
   formatPendingBadge,
   isNavItemActive,
   type NavItemId,
@@ -21,6 +22,7 @@ import {
 const NAV_ICONS: Record<NavItemId, LucideIcon> = {
   home: LayoutDashboard,
   analytics: TrendingUp,
+  fixed: CalendarClock,
   plan: Calculator,
   muro: Inbox,
   settings: SlidersHorizontal,
@@ -42,7 +44,7 @@ export const MobileBottomDock: React.FC<MobileBottomDockProps> = ({
       className="fixed bottom-3 inset-x-3 md:hidden z-40 pb-safe pointer-events-auto"
     >
       <div className="bg-[var(--surface)]/95 backdrop-blur-xl border border-[var(--border-hairline)] shadow-xl shadow-black/10 dark:shadow-black/50 rounded-2xl p-1.5 grid grid-cols-5 gap-1 max-w-md mx-auto transition-colors">
-        {PRIMARY_NAV_ITEMS.map((item) => {
+        {MOBILE_DOCK_NAV_ITEMS.map((item) => {
           const Icon = NAV_ICONS[item.id];
           const isActive = isNavItemActive(item, pathname);
           const badge = item.showPendingBadge ? pendingBadge : null;

@@ -72,3 +72,38 @@ CREATE TABLE IF NOT EXISTS financial_plans (
     config JSONB NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Catálogo de Gastos Fijos Mensuales (/fijos)
+CREATE TABLE IF NOT EXISTS fixed_expenses (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name TEXT NOT NULL,
+    amount NUMERIC(12, 2) NOT NULL CHECK (amount >= 0),
+    due_day SMALLINT NOT NULL CHECK (due_day >= 1 AND due_day <= 31),
+    category TEXT NOT NULL DEFAULT 'Servicios',
+    default_payer_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    notes TEXT DEFAULT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Historial de Pagos Mensuales de Gastos Fijos (1 pago por gasto fijo y mes)
+CREATE TABLE IF NOT EXISTS fixed_expense_payments (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    fixed_expense_id UUID NOT NULL REFERENCES fixed_expenses(id) ON DELETE CASCADE,
+    period_month TEXT NOT NULL CHECK (period_month ~ '^[0-9]{4}-[0-9]{2}$'),
+    payment_mode TEXT NOT NULL CHECK (payment_mode IN ('settled', 'with_debt')),
+    paid_amount NUMERIC(12, 2) NOT NULL CHECK (paid_amount > 0),
+    debt_amount NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (debt_amount >= 0),
+    payer_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    primary_transaction_id UUID REFERENCES transactions(id) ON DELETE SET NULL,
+    debt_transaction_id UUID REFERENCES transactions(id) ON DELETE SET NULL,
+    notes TEXT DEFAULT NULL,
+    paid_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    CONSTRAINT unique_fixed_expense_period UNIQUE (fixed_expense_id, period_month)
+);
+
+CREATE INDEX IF NOT EXISTS idx_fixed_expense_payments_period
+    ON fixed_expense_payments(period_month);
+CREATE INDEX IF NOT EXISTS idx_fixed_expense_payments_expense
+    ON fixed_expense_payments(fixed_expense_id);

@@ -5,10 +5,10 @@
 ---
 
 ## 1. Identificación y Estado de Git
-* **Fecha de corte:** 1 de Diciembre de 2026.
-* **Rama Activa:** `feat/per-user-analytics-and-filters` (creada a partir de `dev`).
-* **Rama Base:** `dev` (`c8c2048`) | **Rama de Producción:** `origin/master` (`ac8e5e4` — Fase 15 y Multimodal desplegados).
-* **Último Commit en `dev`:** `c8c2048` (Merge de `feat/mobile-nav-and-multimodal` con CI en verde).
+* **Fecha de corte:** 3 de Diciembre de 2026.
+* **Rama Activa:** `feat/navbar-comparative-ledger-fixed-expenses` (creada a partir de `dev`).
+* **Rama Base:** `dev` (`origin/dev`) | **Rama de Producción:** `origin/master` (`ac8e5e4` — Fase 15 y Multimodal desplegados).
+* **Último Estado:** Implementación completa de Fases 17 y 18 (`UI-77` a `UI-86`), 45/45 tests puros en verde, transpilación completa verificada y tablero `npm run board` en 112/118.
 
 ---
 
@@ -23,7 +23,8 @@
 | **Serverless Webhook (`web/.../webhook`)** |  Listo | Compila en Next.js | Desacoplado de `bot.start()`, compatible con Vercel Serverless. |
 | **Dashboard Frontend (`web/.../page.tsx`)** |  Listo | 0 errores ESLint | Tablas de transacciones, filtros, métricas de balance y gráficos Recharts. |
 | **Autenticación Ligera PIN (`/login`)** |  Listo | 5 tests unitarios | Tokens HMAC-SHA256, cookies httpOnly y middleware Next.js. |
-| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 102/106 tareas completadas (96.2%, 0 pendientes activas, 4 en backlog), verificado con `npm run board`. |
+| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 112/118 tareas completadas (0 pendientes activas, 6 en backlog), verificado con `npm run board`. |
+| **Gastos Fijos (`/fijos`)** |  Listo | 7 tests unitarios | ABM web completo, vencimientos mensuales, `Pagado` (sin deuda) vs `Con diferencia` (sin doble conteo) y reversión. |
 | **Ingestión Multimodal Bot (`src/bot/`)** |  Listo | 21 tests (unit + int + limits) | Voz, Tickets y PDFs en Telegram + límite 10 MB, `AbortSignal.timeout(15000)`, fixtures y CLI `test:multimodal`. |
 | **Centro de Analítica (`/analytics`)** |  Listo | 4 gráficos Recharts | Cortes mensuales (?month=YYYY-MM), variación MoM, paridad A vs B y Command Center. |
 | **Muro Agyke (`/muro`)** |  Listo | Auditoría Gemini | Desacoplado del Dashboard, filtros de estado/origen y micro-pill interactiva en Header. |
@@ -88,6 +89,11 @@
   1. **Motor Puro Compartido (`src/services/classification-breakdown.ts`):** Cálculo determinista para `1..N` usuarios registrados (tartas por usuario con aclaraciones contextuales, aportes totales, cara a cara 50/50 y serie diaria de interacción), verificado con `src/tests/classification-breakdown.test.ts`.
   2. **Donuts Independientes por Usuario (`UserClassificationDonutCard.tsx` + `UserClassificationGrid.tsx`):** Reemplazo del Donut único ambiguo en Dashboard (`/`) y Analítica (`/analytics`) por una grilla responsiva con 1 tarjeta interactiva por usuario registrado (respetando `alias` Web).
   3. **Filtros por Usuario y Generalización `1..N`:** Selector por usuario en `Evolución Acumulada` (`AnalyticsSection.tsx`), filtro rápido por usuario con avatares en `TransactionsTable.tsx`, y generalización multi-usuario (`usersContribution`, `headToHead.users`, `interactionUsers`/`byUser`) en `GET /api/analytics` y `/analytics` conservando retrocompatibilidad total.
+* **ADR-036 (Especificaciones SDD de Fases 17 y 18 — Fix Navbar Mobile, Evolución Comparativa y Módulo de Gastos Fijos `/fijos` + Backlog Telegram):** Se formalizaron las 3 especificaciones técnicas antes de implementar código:
+  1. **Navbar Mobile y ThemeToggle Único (`docs/ui/SPEC_MOBILE_NAVBAR_FIX_AND_DUAL_THEME_TOGGLE.md`, `UI-77` a `UI-78`):** Diagnóstico y resolución de la colisión CSS Tailwind v4 (`inline-flex` vs `hidden`) que duplicaba `ThemeToggle` en mobile en `HeaderBar.tsx` y `/analytics`. Unificación a `<ThemeToggle variant="responsive" />` con `tailwind-merge`, sub-barra mensual táctil en `/analytics` mobile y separación `PRIMARY_NAV_ITEMS` (6 rutas desktop con `/fijos`) vs `MOBILE_DOCK_NAV_ITEMS` (5 tabs en dock móvil, moviendo `Ajustes` al header móvil).
+  2. **Evolución Acumulada Comparativa (`docs/ui/SPEC_COMPARATIVE_CUMULATIVE_EVOLUTION.md`, `UI-79` a `UI-80`):** Refactor de la vista `Todos` de `Evolución Acumulada` en `/` a un `LineChart` comparativo multi-línea (`1..N` usuarios, 2 líneas para 2 usuarios) con motor puro `buildComparativeCumulativeTimeline`, leyenda interactiva con cargas/`%` y tooltip comparativo, manteniendo los totales combinados en la tira de KPIs inferiores.
+  3. **Módulo de Gastos Fijos `/fijos` y Backlog Telegram (`docs/ui/SPEC_FIXED_EXPENSES_MODULE.md`, `UI-81` a `UI-84` + Backlog `BOT-01`, `BOT-02`):** Tablas `fixed_expenses` y `fixed_expense_payments`, CRUD web completo, vista mensual de vencimientos y doble modalidad de registro hacia `transactions`: **`Pagado`** (`classification='0'`, `debt_impact=0`) y **`Pagado con diferencia / deuda`** (descomposición matemática exacta garantizando `Σ amount = M` sin doble conteo y `Σ debt_impact = +D` compatible con `updateBalance()`), además de reversión limpia de pagos mensuales.
+  4. **Corte Mensual en Libro de Movimientos (`docs/ui/SPEC_LEDGER_MONTHLY_FILTER.md`, `UI-85` a `UI-86`):** Módulo puro `src/lib/ledger-period.ts` y filtro mensual por defecto (mes en curso) en `TransactionsTable.tsx` con navegador `[ ‹ Mes › ]`, toggle a `Historial total` (`ALL`), suma filtrada en vivo y atajo de búsqueda en historial completo cuando hay coincidencias fuera del mes activo.
 
 ---
 
@@ -120,11 +126,13 @@
 - [x] Especificación e Implementación Completa de Fase 15 (`UI-66` a `UI-69` - ADR-033): Navegación móvil limpia Opción 1 (`MobileBottomDock` de 5 tabs puros en `md:hidden`, `HeaderBar` con utilidades compactas y menú `⋯` incluyendo `Lock`, módulo `src/lib/navigation.ts` y suite `src/tests/navigation.test.ts`).
 - [x] Cierre Integral Multimodal (`MULTI-03` a `MULTI-06` - ADR-034): Límites de 10 MB y `AbortSignal.timeout(15000)` (`src/services/multimodal/limits.ts`), suite `limits.test.ts`, fixtures en `tests/fixtures/multimodal/`, script CLI `scripts/test-multimodal.ts` y comando `npm run test:multimodal`.
 - [x] Especificación e Implementación Completa de Fase 16 (`UI-70` a `UI-76` - ADR-035): Arquitectura genérica `1..N` por usuario (`src/services/classification-breakdown.ts`, `UserClassificationDonutCard`, `UserClassificationGrid`, filtro por usuario en `AnalyticsSection` y `TransactionsTable`, y generalización `1..N` en `/api/analytics` y `/analytics`).
+- [x] Especificación e Implementación Completa de Fases 17 y 18 (`UI-77` a `UI-86` - ADR-036): Fix integral de navbar mobile (`ThemeToggle` único con `twMerge`, `/analytics` sub-barra táctil y Dock móvil de 5 tabs con `/fijos`), Evolución Acumulada comparativa multi-línea en `/`, Corte Mensual por defecto con switch `Historial total` en `TransactionsTable` (`src/lib/ledger-period.ts`) y Módulo de Gastos Fijos `/fijos` (`supabase/schema.sql`, `src/services/fixed-expenses.ts`, endpoints `/api/fixed-expenses/*` y UI modular en `web/src/components/fixed/`).
 
 ### Pendientes del Roadmap
 - [ ] Backlog Arquitectural pospuesto (`UI-21` a `UI-24`: Gran Dashboard Fullscreen / Kiosk Mode).
+- [ ] Backlog Bot pospuesto (`BOT-01`, `BOT-02`: Comando `/fijos`, consultas con Gemini y recordatorios de vencimientos en Telegram).
 
 ---
 
 ## 5. Próxima Acción Inmediata
-Realizar commit y push de `feat/per-user-analytics-and-filters` hacia GitHub y abrir Pull Request hacia `dev` para validación completa en GitHub Actions CI (`typecheck`, `lint`, `test` y `build`).
+Ejecutar el bloque SQL de `fixed_expenses` y `fixed_expense_payments` de `supabase/schema.sql` en Supabase y abrir Pull Request de `feat/navbar-comparative-ledger-fixed-expenses` hacia `dev` para validación de GitHub Actions CI (`typecheck`, `lint`, `test` y `build`).

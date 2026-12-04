@@ -27,7 +27,9 @@ export interface UnclassifiedPeriodSummary {
 /**
  * Determina si un gasto no posee ninguna etiqueta asignada.
  */
-export function isTransactionUnclassified(tx: TaggableLike): boolean {
+export function isTransactionUnclassified<T extends TaggableLike>(
+  tx: T
+): boolean {
   return !tx.tags || tx.tags.length === 0;
 }
 
@@ -43,8 +45,8 @@ export function filterUnclassifiedTransactions<T extends TaggableLike>(
 /**
  * Cuenta cuántos gastos dentro de una colección carecen de etiquetas.
  */
-export function countUnclassifiedTransactions(
-  transactions: readonly TaggableLike[]
+export function countUnclassifiedTransactions<T extends TaggableLike>(
+  transactions: readonly T[]
 ): number {
   let count = 0;
   for (const tx of transactions) {

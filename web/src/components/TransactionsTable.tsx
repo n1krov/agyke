@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useCallback } from 'react';
+import Link from 'next/link';
 import {
   Search,
   Filter,
@@ -11,6 +12,8 @@ import {
   Calendar,
   History,
   Users as UsersIcon,
+  Layers,
+  ArrowUpRight,
 } from 'lucide-react';
 import {
   extractAvailableMonths,
@@ -20,6 +23,10 @@ import {
   getCurrentMonthKey,
   type LedgerPeriodSelection,
 } from '@/shared/lib/ledger-period';
+import {
+  buildClassifierHref,
+  countUnclassifiedTransactions,
+} from '@/shared/services/expense-classifier';
 import { BadgeClassification } from './BadgeClassification';
 import { UserAvatar } from './UserAvatar';
 import { TagBadge } from './TagBadge';
@@ -167,6 +174,11 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
     [filtered]
   );
 
+  const unclassifiedFilteredCount = useMemo(
+    () => countUnclassifiedTransactions(filtered),
+    [filtered]
+  );
+
   const hasSecondaryFilters =
     Boolean(searchTerm.trim()) ||
     selectedFilter !== 'ALL' ||
@@ -289,13 +301,29 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
           {/* Top Row: Title + Monthly Cutoff Selector */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
             <div>
-              <h2 className="text-sm sm:text-base font-semibold text-[var(--text-primary)] font-mono uppercase tracking-wider flex items-center gap-2">
-                <Receipt
-                  className="w-4 h-4 text-[var(--text-secondary)] shrink-0"
-                  strokeWidth={1.75}
-                />
-                Libro de Movimientos
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm sm:text-base font-semibold text-[var(--text-primary)] font-mono uppercase tracking-wider flex items-center gap-2">
+                  <Receipt
+                    className="w-4 h-4 text-[var(--text-secondary)] shrink-0"
+                    strokeWidth={1.75}
+                  />
+                  Libro de Movimientos
+                </h2>
+                {unclassifiedFilteredCount > 0 && (
+                  <Link
+                    href={buildClassifierHref(effectivePeriod)}
+                    title="Ir a clasificar estos gastos por etiqueta en Ajustes"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/20 transition-colors tabular-nums"
+                  >
+                    <Layers className="w-3 h-3 shrink-0" strokeWidth={1.75} />
+                    <span>{unclassifiedFilteredCount} sin clasificar</span>
+                    <ArrowUpRight
+                      className="w-3 h-3 shrink-0 opacity-75"
+                      strokeWidth={2}
+                    />
+                  </Link>
+                )}
+              </div>
               <p className="text-xs text-[var(--text-muted)] font-mono mt-0.5 tabular-nums">
                 {activeMonthLabels.shortLabel} · {filtered.length}{' '}
                 {filtered.length === 1 ? 'movimiento' : 'movimientos'}

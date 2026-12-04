@@ -275,12 +275,64 @@
   overflow: hidden;
 }
 
+/* =========================================================================
+   Clasificador de Gastos (/settings) - Transiciones del Mazo de Tarjetas
+   ========================================================================= */
+
+@keyframes classifier-card-enter {
+  from {
+    opacity: 0.65;
+    transform: translateY(10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes classifier-card-confirm {
+  from {
+    opacity: 1;
+    transform: translateY(0) translateX(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-14px) translateX(18px) scale(0.98);
+  }
+}
+
+@keyframes classifier-card-skip {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-18px) scale(0.97);
+  }
+}
+
+.classifier-card-enter {
+  animation: classifier-card-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.classifier-card-confirm {
+  animation: classifier-card-confirm 0.19s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.classifier-card-skip {
+  animation: classifier-card-skip 0.17s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .plan-enter,
   .plan-enter-delay-1,
   .plan-enter-delay-2,
   .plan-enter-delay-3,
-  .plan-node-active-pulse {
+  .plan-node-active-pulse,
+  .classifier-card-enter,
+  .classifier-card-confirm,
+  .classifier-card-skip {
     animation: none !important;
   }
 

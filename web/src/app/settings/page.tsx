@@ -14,20 +14,32 @@ import {
   SlidersHorizontal,
   RotateCcw,
   Activity,
+  Layers,
 } from 'lucide-react';
+import {
+  getCurrentMonthKey,
+  type LedgerPeriodSelection,
+} from '@/shared/lib/ledger-period';
+import {
+  applyTagUsageIncrement,
+  resolveClassifierInitialPeriod,
+} from '@/shared/services/expense-classifier';
 import type {
   UserProfileSummary,
   Tag,
   TagColorToken,
+  Transaction,
 } from '../../types/database';
 import { HeaderBar } from '../../components/HeaderBar';
 import { MobileBottomDock } from '../../components/MobileBottomDock';
 import { UserAvatar } from '../../components/UserAvatar';
 import { BadgeClassification } from '../../components/BadgeClassification';
 import { TagBadge, TAG_COLOR_STYLES } from '../../components/TagBadge';
+import { ExpenseClassifierDeck } from '../../components/settings/ExpenseClassifierDeck';
 import { VALID_TAG_COLORS } from '../../lib/user-display';
 
 type SettingsTab = 'users' | 'tags';
+type TagsSubView = 'catalog' | 'classify';
 
 function formatRelativeActivity(isoDate: string): string {
   const diffMs = Date.now() - new Date(isoDate).getTime();
@@ -45,8 +57,14 @@ function formatRelativeActivity(isoDate: string): string {
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<SettingsTab>('users');
+  const [tagsSubView, setTagsSubView] = useState<TagsSubView>('catalog');
+  const [classifierInitialPeriod, setClassifierInitialPeriod] =
+    useState<LedgerPeriodSelection>(() => getCurrentMonthKey());
   const [profiles, setProfiles] = useState<UserProfileSummary[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
+  const [unclassifiedTransactions, setUnclassifiedTransactions] = useState<
+    Transaction[]
+  >([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
@@ -70,9 +88,10 @@ export default function SettingsPage() {
   const fetchSettingsData = useCallback(async () => {
     setLoading(true);
     try {
-      const [usersRes, tagsRes] = await Promise.all([
+      const [usersRes, tagsRes, untaggedRes] = await Promise.all([
         fetch('/api/users'),
         fetch('/api/tags'),
+        fetch('/api/transactions/untagged'),
       ]);
 
       if (usersRes.ok) {
@@ -91,6 +110,11 @@ export default function SettingsPage() {
         setTags(tagsJson.tags || []);
       }
 
+      if (untaggedRes.ok) {
+        const untaggedJson = await untaggedRes.json();
+        setUnclassifiedTransactions(untaggedJson.transactions || []);
+      }
+
       setLastUpdated(new Date());
     } catch (err) {
       console.error('Error cargando datos de Configuración:', err);
@@ -104,9 +128,10 @@ export default function SettingsPage() {
 
     async function initSettings() {
       try {
-        const [usersRes, tagsRes] = await Promise.all([
+        const [usersRes, tagsRes, untaggedRes] = await Promise.all([
           fetch('/api/users'),
           fetch('/api/tags'),
+          fetch('/api/transactions/untagged'),
         ]);
 
         if (ignore) return;
@@ -115,6 +140,16 @@ export default function SettingsPage() {
           const params = new URLSearchParams(window.location.search);
           if (params.get('tab') === 'tags') {
             setActiveTab('tags');
+          }
+          if (params.get('view') === 'classify') {
+            setActiveTab('tags');
+            setTagsSubView('classify');
+          }
+          const rawPeriod = params.get('period');
+          if (rawPeriod) {
+            setClassifierInitialPeriod(
+              resolveClassifierInitialPeriod(rawPeriod)
+            );
           }
         }
 
@@ -132,6 +167,11 @@ export default function SettingsPage() {
         if (tagsRes.ok) {
           const tagsJson = await tagsRes.json();
           setTags(tagsJson.tags || []);
+        }
+
+        if (untaggedRes.ok) {
+          const untaggedJson = await untaggedRes.json();
+          setUnclassifiedTransactions(untaggedJson.transactions || []);
         }
 
         setLastUpdated(new Date());
@@ -278,6 +318,17 @@ export default function SettingsPage() {
       if (editingTagId === tagId) {
         handleCancelEditTag();
       }
+      // Refrescar gastos sin clasificar por si alguno quedó sin etiquetas al borrar esta
+      fetch('/api/transactions/untagged')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((untaggedJson) => {
+          if (untaggedJson && Array.isArray(untaggedJson.transactions)) {
+            setUnclassifiedTransactions(untaggedJson.transactions);
+          }
+        })
+        .catch(() => {
+          // Ignorar error silencioso en refresco secundario
+        });
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : 'Error al eliminar la etiqueta';
@@ -285,6 +336,24 @@ export default function SettingsPage() {
     } finally {
       setDeletingTagId(null);
     }
+  };
+
+  const handleTransactionClassified = (
+    transactionId: string,
+    assignedTags: Tag[]
+  ) => {
+    setUnclassifiedTransactions((prev) =>
+      prev.filter((tx) => tx.id !== transactionId)
+    );
+    const assignedIds = assignedTags.map((t) => t.id);
+    setTags((prev) => applyTagUsageIncrement(prev, assignedIds));
+  };
+
+  const handleClassifierTagCreated = (newTag: Tag) => {
+    setTags((prev) => {
+      if (prev.some((t) => t.id === newTag.id)) return prev;
+      return [...prev, newTag].sort((a, b) => a.name.localeCompare(b.name));
+    });
   };
 
   return (
@@ -352,6 +421,11 @@ export default function SettingsPage() {
             >
               <TagIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Etiquetas ({tags.length})</span>
+              {unclassifiedTransactions.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 tabular-nums">
+                  {unclassifiedTransactions.length}
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -597,10 +671,66 @@ export default function SettingsPage() {
         )}
 
         {/* =========================================================
-            PESTAÑA 2: GESTOR ABM DE ETIQUETAS (TAGS CRUD)
+            PESTAÑA 2: ETIQUETAS (CATÁLOGO ABM + CLASIFICAR GASTOS)
            ========================================================= */}
         {activeTab === 'tags' && (
           <div className="space-y-6">
+            {/* Selector de Sub-vista: Catálogo vs Clasificar Gastos */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 sm:p-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)]">
+              <div className="inline-flex items-center p-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] self-start">
+                <button
+                  type="button"
+                  onClick={() => setTagsSubView('catalog')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all cursor-pointer ${
+                    tagsSubView === 'catalog'
+                      ? 'bg-[var(--surface)] text-[var(--text-primary)] font-semibold shadow-xs border border-[var(--border-hairline)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <TagIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>Catálogo ({tags.length})</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTagsSubView('classify')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all cursor-pointer ${
+                    tagsSubView === 'classify'
+                      ? 'bg-[var(--surface)] text-[var(--text-primary)] font-semibold shadow-xs border border-[var(--border-hairline)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>Clasificar gastos</span>
+                  {unclassifiedTransactions.length > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 tabular-nums">
+                      {unclassifiedTransactions.length}
+                    </span>
+                  )}
+                </button>
+              </div>
+
+              <p className="text-[11px] font-mono text-[var(--text-muted)]">
+                {tagsSubView === 'classify'
+                  ? 'Modo tarjetas apiladas para etiquetar gastos pendientes en lote'
+                  : unclassifiedTransactions.length > 0
+                    ? `${unclassifiedTransactions.length} gasto${unclassifiedTransactions.length === 1 ? '' : 's'} sin clasificar en total`
+                    : 'Todos los gastos están clasificados con etiquetas'}
+              </p>
+            </div>
+
+            {tagsSubView === 'classify' ? (
+              <ExpenseClassifierDeck
+                key={classifierInitialPeriod}
+                unclassifiedTransactions={unclassifiedTransactions}
+                loadingTransactions={loading}
+                tags={tags}
+                initialPeriod={classifierInitialPeriod}
+                onTransactionClassified={handleTransactionClassified}
+                onTagCreated={handleClassifierTagCreated}
+              />
+            ) : (
+              <>
             {/* Panel de Creación / Edición de Etiqueta */}
             <div className="hairline-card rounded-2xl p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
@@ -836,6 +966,8 @@ export default function SettingsPage() {
                 </div>
               )}
             </div>
+              </>
+            )}
           </div>
         )}
       </main>

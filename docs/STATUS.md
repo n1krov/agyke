@@ -6,9 +6,9 @@
 
 ## 1. Identificación y Estado de Git
 * **Fecha de corte:** 4 de Diciembre de 2026.
-* **Rama Activa:** `dev` (implementación local de Fase 19 sobre `dev`).
+* **Rama Activa:** `dev` (implementación local de Fases 19 y 20 sobre `dev`).
 * **Rama Base:** `dev` (`origin/dev`, `efaa5de`) | **Rama de Producción:** `origin/master` (`ac8e5e4` — Fase 15 y Multimodal desplegados).
-* **Último Estado:** Implementación completa de Fase 19 (`UI-87` a `UI-91`: Clasificador de Gastos por Etiquetas tipo mazo de tarjetas apiladas en `/settings` e indicador condicional `"X sin clasificar"` en Libro de Movimientos), 63/63 tests puros en verde, transpilación completa verificada y tablero `npm run board` en 117/123.
+* **Último Estado:** Implementación completa de Fase 20 (`UI-92` a `UI-96`: Pestaña `Por Etiquetas` en `/analytics` con filtro de alcance, barra/KPI de cobertura, Ranking por Etiqueta + MoM + Sin Clasificar y Detector de Gastos Hormiga), 68/68 tests puros en verde, transpilación completa verificada y tablero `npm run board` en 122/128.
 
 ---
 
@@ -23,8 +23,9 @@
 | **Serverless Webhook (`web/.../webhook`)** |  Listo | Compila en Next.js | Desacoplado de `bot.start()`, compatible con Vercel Serverless. |
 | **Dashboard Frontend (`web/.../page.tsx`)** |  Listo | 0 errores ESLint | Tablas de transacciones, filtros, métricas de balance y gráficos Recharts. |
 | **Autenticación Ligera PIN (`/login`)** |  Listo | 5 tests unitarios | Tokens HMAC-SHA256, cookies httpOnly y middleware Next.js. |
-| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 117/123 tareas completadas (0 pendientes activas, 6 en backlog), verificado con `npm run board`. |
+| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 122/128 tareas completadas (0 pendientes activas, 6 en backlog), verificado con `npm run board`. |
 | **Clasificador de Gastos (`/settings`)** |  Listo | 9 tests unitarios | Mazo de tarjetas apiladas para etiquetar gastos pendientes, filtro por mes o Todos, modal de alta rápida de etiqueta e indicador `"X sin clasificar"` en Libro de Movimientos. |
+| **Analítica por Etiquetas (`/analytics`)** |  Listo | 5 tests unitarios | Pestañas `General` / `Por Etiquetas`, filtro `Todos / 50/50 / Usuario`, cobertura, Ranking + MoM + Sin Clasificar y Detector de Gastos Hormiga. |
 | **Gastos Fijos (`/fijos`)** |  Listo | 7 tests unitarios | ABM web completo, vencimientos mensuales, `Pagado` (sin deuda) vs `Con diferencia` (sin doble conteo) y reversión. |
 | **Ingestión Multimodal Bot (`src/bot/`)** |  Listo | 21 tests (unit + int + limits) | Voz, Tickets y PDFs en Telegram + límite 10 MB, `AbortSignal.timeout(15000)`, fixtures y CLI `test:multimodal`. |
 | **Centro de Analítica (`/analytics`)** |  Listo | 4 gráficos Recharts | Cortes mensuales (?month=YYYY-MM), variación MoM, paridad A vs B y Command Center. |
@@ -100,6 +101,10 @@
   2. **Endpoint Dedicado (`GET /api/transactions/untagged`):** Recuperación directa de transacciones sin filas en `transaction_tags` (con `users(*)` unidos, filtro opcional `?month=YYYY-MM` y resiliencia ante migración pendiente).
   3. **Mazo de Tarjetas Apiladas y Modal en `/settings`:** Sub-vista `Clasificar gastos` dentro de la pestaña `Etiquetas` (`ExpenseClassifierDeck.tsx` + `CreateTagModal.tsx`), con tarjetas apiladas visualmente, datos completos del gasto, selección múltiple de etiquetas, creación de nueva etiqueta en modal con auto-selección, confirmación secuencial tarjeta a tarjeta, botón `Saltar` y filtro por mes o `Todos`.
   4. **Indicador Condicional en Libro de Movimientos (`TransactionsTable.tsx`):** Pill interactiva `{N} sin clasificar` calculada sobre `filtered` (ocultándose completamente cuando `N === 0`), con enlace directo `/settings?tab=tags&view=classify&period=<período>`.
+* **ADR-038 (Analítica por Etiquetas en `/analytics` — Tabs `General` / `Por Etiquetas`, Cobertura, Ranking MoM y Detector de Gastos Hormiga — Fase 20):** Se formalizó e implementó [`docs/ui/SPEC_TAG_ANALYTICS_TAB.md`](./ui/SPEC_TAG_ANALYTICS_TAB.md) (`UI-92` a `UI-96`):
+  1. **Motor Puro Compartido (`src/services/tag-analytics.ts`):** Cálculo determinista por alcance (`Todos`, `Solo 50/50`, `Usuario 1..N`) aplicado simétricamente al mes actual y al mes previo, cobertura de clasificación (`% monto` y `% movimientos`), transparencia multi-etiqueta (`multiTagTxCount`), ranking con variación MoM y cuadrantes de frecuencia vs. ticket promedio (`ant_expense`, `critical`, `big_ticket`, `low_impact`), verificado con 5 tests en `src/tests/tag-analytics.test.ts`.
+  2. **Extensión de `GET /api/analytics`:** Inclusión del bloque retrocompatible y resiliente `tagAnalyticsSource` (catálogo de etiquetas, usuarios `1..N` y asignaciones N:M del mes actual y previo) para recálculo instantáneo de filtros de alcance en cliente sin peticiones adicionales.
+  3. **Pestañas en `/analytics` y `TagAnalyticsTab.tsx`:** Segmented control `General` / `Por Etiquetas` (con soporte `?tab=tags&month=YYYY-MM`), barra/KPI de cobertura con acceso directo al clasificador en `/settings`, ranking de barras horizontales con variación MoM + fila `Sin clasificar` y `ScatterChart` Detector de Gastos Hormiga con cross-highlight interactivo.
 
 ---
 
@@ -134,6 +139,7 @@
 - [x] Especificación e Implementación Completa de Fase 16 (`UI-70` a `UI-76` - ADR-035): Arquitectura genérica `1..N` por usuario (`src/services/classification-breakdown.ts`, `UserClassificationDonutCard`, `UserClassificationGrid`, filtro por usuario en `AnalyticsSection` y `TransactionsTable`, y generalización `1..N` en `/api/analytics` y `/analytics`).
 - [x] Especificación e Implementación Completa de Fases 17 y 18 (`UI-77` a `UI-86` - ADR-036): Fix integral de navbar mobile (`ThemeToggle` único con `twMerge`, `/analytics` sub-barra táctil y Dock móvil de 5 tabs con `/fijos`), Evolución Acumulada comparativa multi-línea en `/`, Corte Mensual por defecto con switch `Historial total` en `TransactionsTable` (`src/lib/ledger-period.ts`) y Módulo de Gastos Fijos `/fijos` (`supabase/schema.sql`, `src/services/fixed-expenses.ts`, endpoints `/api/fixed-expenses/*` y UI modular en `web/src/components/fixed/`).
 - [x] Especificación e Implementación Completa de Fase 19 (`UI-87` a `UI-91` - ADR-037): Motor puro `src/services/expense-classifier.ts` + 9 tests unitarios (`src/tests/expense-classifier.test.ts`), endpoint `GET /api/transactions/untagged`, mazo de tarjetas apiladas (`ExpenseClassifierDeck.tsx`) + modal de creación rápida (`CreateTagModal.tsx`) en `/settings` con filtro mensual/`Todos`, e indicador condicional `"X sin clasificar"` en `TransactionsTable.tsx`.
+- [x] Especificación e Implementación Completa de Fase 20 (`UI-92` a `UI-96` - ADR-038): Motor puro `src/services/tag-analytics.ts` + 5 tests unitarios (`src/tests/tag-analytics.test.ts`), `tagAnalyticsSource` en `GET /api/analytics`, componente `TagAnalyticsTab.tsx` (alcance `Todos / 50/50 / Usuario`, cobertura, Ranking + MoM + Sin Clasificar y Detector de Gastos Hormiga) y pestañas `General` / `Por Etiquetas` en `/analytics`.
 
 ### Pendientes del Roadmap
 - [ ] Backlog Arquitectural pospuesto (`UI-21` a `UI-24`: Gran Dashboard Fullscreen / Kiosk Mode).
@@ -142,4 +148,4 @@
 ---
 
 ## 5. Próxima Acción Inmediata
-Revisar y commitear los cambios de Fase 19 (`UI-87` a `UI-91`) en una rama `feat/expense-tag-classifier` o directamente hacia `dev` para validación completa de GitHub Actions CI (`typecheck`, `lint`, `test` y `build`).
+Revisar y pushear los cambios de Fase 20 (`UI-92` a `UI-96`) para validación completa de GitHub Actions CI (`typecheck`, `lint`, `test` y `build`).

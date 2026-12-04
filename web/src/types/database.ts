@@ -185,6 +185,32 @@ export interface AnalyticsInteractionTimelineItem {
   byUser: Record<string, AnalyticsInteractionUserDay>;
 }
 
+export interface AnalyticsTagUserOption {
+  id: string;
+  displayName: string;
+}
+
+export interface AnalyticsTagCatalogItem {
+  id: string;
+  name: string;
+  color: TagColorToken;
+}
+
+export interface AnalyticsTagTxRecord {
+  id: string;
+  user_id: string;
+  amount: number;
+  classification: ClassificationType;
+  tagIds: string[];
+}
+
+export interface AnalyticsTagSource {
+  users: AnalyticsTagUserOption[];
+  tags: AnalyticsTagCatalogItem[];
+  currentTransactions: AnalyticsTagTxRecord[];
+  previousTransactions: AnalyticsTagTxRecord[];
+}
+
 export interface AnalyticsMonthPayload {
   selectedMonth: string;
   monthLabel: string;
@@ -198,6 +224,7 @@ export interface AnalyticsMonthPayload {
   classificationByUser: UserClassificationBreakdown[];
   dayOfWeekIntensity: AnalyticsDayOfWeekItem[];
   topExpenses: AnalyticsTopExpense[];
+  tagAnalyticsSource?: AnalyticsTagSource;
 }
 
 export interface CumulativeUserMeta {

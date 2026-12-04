@@ -44,5 +44,7 @@ Esta carpeta contiene la documentación oficial, modelado y especificaciones té
    * Módulo dedicado de Gastos Fijos Mensuales (`/fijos`): ABM completo, vencimientos, registro contable `Pagado` (sin deuda) vs `Pagado con diferencia / deuda` (cero doble conteo) y backlog de integración con Telegram (`BOT-01`, `BOT-02`).
 19. [`SPEC_LEDGER_MONTHLY_FILTER.md`](./SPEC_LEDGER_MONTHLY_FILTER.md):
    * Corte mensual por defecto (mes en curso) en el Libro de Movimientos (`/`) con navegador de meses, switch a `Historial total` (`ALL`), suma filtrada y atajos de búsqueda global.
-20. [`ROADMAP_UI.md`](./ROADMAP_UI.md):
+20. [`SPEC_EXPENSE_TAG_CLASSIFIER_DECK.md`](./SPEC_EXPENSE_TAG_CLASSIFIER_DECK.md):
+   * Clasificador de gastos sin etiquetas tipo mazo de tarjetas apiladas en `/settings` (con filtro por mes o todos, multi-etiqueta y modal de creación rápida) e indicador condicional `"X sin clasificar"` en el Libro de Movimientos.
+21. [`ROADMAP_UI.md`](./ROADMAP_UI.md):
    * Plan de ejecución estructurado en fases atómicas bajo la metodología Spec-Driven Development (SDD).

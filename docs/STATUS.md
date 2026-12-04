@@ -5,10 +5,10 @@
 ---
 
 ## 1. Identificación y Estado de Git
-* **Fecha de corte:** 3 de Diciembre de 2026.
-* **Rama Activa:** `feat/navbar-comparative-ledger-fixed-expenses` (creada a partir de `dev`).
-* **Rama Base:** `dev` (`origin/dev`) | **Rama de Producción:** `origin/master` (`ac8e5e4` — Fase 15 y Multimodal desplegados).
-* **Último Estado:** Implementación completa de Fases 17 y 18 (`UI-77` a `UI-86`), 45/45 tests puros en verde, transpilación completa verificada y tablero `npm run board` en 112/118.
+* **Fecha de corte:** 4 de Diciembre de 2026.
+* **Rama Activa:** `dev` (implementación local de Fase 19 sobre `dev`).
+* **Rama Base:** `dev` (`origin/dev`, `efaa5de`) | **Rama de Producción:** `origin/master` (`ac8e5e4` — Fase 15 y Multimodal desplegados).
+* **Último Estado:** Implementación completa de Fase 19 (`UI-87` a `UI-91`: Clasificador de Gastos por Etiquetas tipo mazo de tarjetas apiladas en `/settings` e indicador condicional `"X sin clasificar"` en Libro de Movimientos), 63/63 tests puros en verde, transpilación completa verificada y tablero `npm run board` en 117/123.
 
 ---
 
@@ -23,7 +23,8 @@
 | **Serverless Webhook (`web/.../webhook`)** |  Listo | Compila en Next.js | Desacoplado de `bot.start()`, compatible con Vercel Serverless. |
 | **Dashboard Frontend (`web/.../page.tsx`)** |  Listo | 0 errores ESLint | Tablas de transacciones, filtros, métricas de balance y gráficos Recharts. |
 | **Autenticación Ligera PIN (`/login`)** |  Listo | 5 tests unitarios | Tokens HMAC-SHA256, cookies httpOnly y middleware Next.js. |
-| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 112/118 tareas completadas (0 pendientes activas, 6 en backlog), verificado con `npm run board`. |
+| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 117/123 tareas completadas (0 pendientes activas, 6 en backlog), verificado con `npm run board`. |
+| **Clasificador de Gastos (`/settings`)** |  Listo | 9 tests unitarios | Mazo de tarjetas apiladas para etiquetar gastos pendientes, filtro por mes o Todos, modal de alta rápida de etiqueta e indicador `"X sin clasificar"` en Libro de Movimientos. |
 | **Gastos Fijos (`/fijos`)** |  Listo | 7 tests unitarios | ABM web completo, vencimientos mensuales, `Pagado` (sin deuda) vs `Con diferencia` (sin doble conteo) y reversión. |
 | **Ingestión Multimodal Bot (`src/bot/`)** |  Listo | 21 tests (unit + int + limits) | Voz, Tickets y PDFs en Telegram + límite 10 MB, `AbortSignal.timeout(15000)`, fixtures y CLI `test:multimodal`. |
 | **Centro de Analítica (`/analytics`)** |  Listo | 4 gráficos Recharts | Cortes mensuales (?month=YYYY-MM), variación MoM, paridad A vs B y Command Center. |
@@ -94,6 +95,11 @@
   2. **Evolución Acumulada Comparativa (`docs/ui/SPEC_COMPARATIVE_CUMULATIVE_EVOLUTION.md`, `UI-79` a `UI-80`):** Refactor de la vista `Todos` de `Evolución Acumulada` en `/` a un `LineChart` comparativo multi-línea (`1..N` usuarios, 2 líneas para 2 usuarios) con motor puro `buildComparativeCumulativeTimeline`, leyenda interactiva con cargas/`%` y tooltip comparativo, manteniendo los totales combinados en la tira de KPIs inferiores.
   3. **Módulo de Gastos Fijos `/fijos` y Backlog Telegram (`docs/ui/SPEC_FIXED_EXPENSES_MODULE.md`, `UI-81` a `UI-84` + Backlog `BOT-01`, `BOT-02`):** Tablas `fixed_expenses` y `fixed_expense_payments`, CRUD web completo, vista mensual de vencimientos y doble modalidad de registro hacia `transactions`: **`Pagado`** (`classification='0'`, `debt_impact=0`) y **`Pagado con diferencia / deuda`** (descomposición matemática exacta garantizando `Σ amount = M` sin doble conteo y `Σ debt_impact = +D` compatible con `updateBalance()`), además de reversión limpia de pagos mensuales.
   4. **Corte Mensual en Libro de Movimientos (`docs/ui/SPEC_LEDGER_MONTHLY_FILTER.md`, `UI-85` a `UI-86`):** Módulo puro `src/lib/ledger-period.ts` y filtro mensual por defecto (mes en curso) en `TransactionsTable.tsx` con navegador `[ ‹ Mes › ]`, toggle a `Historial total` (`ALL`), suma filtrada en vivo y atajo de búsqueda en historial completo cuando hay coincidencias fuera del mes activo.
+* **ADR-037 (Clasificador de Gastos por Etiquetas tipo Mazo de Tarjetas en `/settings` e Indicador `"X sin clasificar"` en Libro de Movimientos — Fase 19):** Se formalizó e implementó [`docs/ui/SPEC_EXPENSE_TAG_CLASSIFIER_DECK.md`](./ui/SPEC_EXPENSE_TAG_CLASSIFIER_DECK.md) (`UI-87` a `UI-91`):
+  1. **Motor Puro Compartido (`src/services/expense-classifier.ts`):** Detección y conteo de transacciones sin etiquetas, cola de tarjetas por período (`YYYY-MM` o `ALL`) con soporte de salto al fondo del mazo, resumen de pendientes por mes, helpers de deep-link y actualización inmutable de `usage_count`, verificado con 9 tests en `src/tests/expense-classifier.test.ts`.
+  2. **Endpoint Dedicado (`GET /api/transactions/untagged`):** Recuperación directa de transacciones sin filas en `transaction_tags` (con `users(*)` unidos, filtro opcional `?month=YYYY-MM` y resiliencia ante migración pendiente).
+  3. **Mazo de Tarjetas Apiladas y Modal en `/settings`:** Sub-vista `Clasificar gastos` dentro de la pestaña `Etiquetas` (`ExpenseClassifierDeck.tsx` + `CreateTagModal.tsx`), con tarjetas apiladas visualmente, datos completos del gasto, selección múltiple de etiquetas, creación de nueva etiqueta en modal con auto-selección, confirmación secuencial tarjeta a tarjeta, botón `Saltar` y filtro por mes o `Todos`.
+  4. **Indicador Condicional en Libro de Movimientos (`TransactionsTable.tsx`):** Pill interactiva `{N} sin clasificar` calculada sobre `filtered` (ocultándose completamente cuando `N === 0`), con enlace directo `/settings?tab=tags&view=classify&period=<período>`.
 
 ---
 
@@ -127,6 +133,7 @@
 - [x] Cierre Integral Multimodal (`MULTI-03` a `MULTI-06` - ADR-034): Límites de 10 MB y `AbortSignal.timeout(15000)` (`src/services/multimodal/limits.ts`), suite `limits.test.ts`, fixtures en `tests/fixtures/multimodal/`, script CLI `scripts/test-multimodal.ts` y comando `npm run test:multimodal`.
 - [x] Especificación e Implementación Completa de Fase 16 (`UI-70` a `UI-76` - ADR-035): Arquitectura genérica `1..N` por usuario (`src/services/classification-breakdown.ts`, `UserClassificationDonutCard`, `UserClassificationGrid`, filtro por usuario en `AnalyticsSection` y `TransactionsTable`, y generalización `1..N` en `/api/analytics` y `/analytics`).
 - [x] Especificación e Implementación Completa de Fases 17 y 18 (`UI-77` a `UI-86` - ADR-036): Fix integral de navbar mobile (`ThemeToggle` único con `twMerge`, `/analytics` sub-barra táctil y Dock móvil de 5 tabs con `/fijos`), Evolución Acumulada comparativa multi-línea en `/`, Corte Mensual por defecto con switch `Historial total` en `TransactionsTable` (`src/lib/ledger-period.ts`) y Módulo de Gastos Fijos `/fijos` (`supabase/schema.sql`, `src/services/fixed-expenses.ts`, endpoints `/api/fixed-expenses/*` y UI modular en `web/src/components/fixed/`).
+- [x] Especificación e Implementación Completa de Fase 19 (`UI-87` a `UI-91` - ADR-037): Motor puro `src/services/expense-classifier.ts` + 9 tests unitarios (`src/tests/expense-classifier.test.ts`), endpoint `GET /api/transactions/untagged`, mazo de tarjetas apiladas (`ExpenseClassifierDeck.tsx`) + modal de creación rápida (`CreateTagModal.tsx`) en `/settings` con filtro mensual/`Todos`, e indicador condicional `"X sin clasificar"` en `TransactionsTable.tsx`.
 
 ### Pendientes del Roadmap
 - [ ] Backlog Arquitectural pospuesto (`UI-21` a `UI-24`: Gran Dashboard Fullscreen / Kiosk Mode).
@@ -135,4 +142,4 @@
 ---
 
 ## 5. Próxima Acción Inmediata
-Ejecutar el bloque SQL de `fixed_expenses` y `fixed_expense_payments` de `supabase/schema.sql` en Supabase y abrir Pull Request de `feat/navbar-comparative-ledger-fixed-expenses` hacia `dev` para validación de GitHub Actions CI (`typecheck`, `lint`, `test` y `build`).
+Revisar y commitear los cambios de Fase 19 (`UI-87` a `UI-91`) en una rama `feat/expense-tag-classifier` o directamente hacia `dev` para validación completa de GitHub Actions CI (`typecheck`, `lint`, `test` y `build`).

@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
   "project": "Agyke",
-  "last_updated": "2026-12-03T11:57:00-03:00",
-  "active_sprint": "Fases 17 y 18 - Navbar Mobile, Evolución Comparativa, Corte Mensual Libro y Gastos Fijos (UI-77 a UI-86)",
+  "last_updated": "2026-12-04T12:26:00-03:00",
+  "active_sprint": "Fase 19 - Clasificador de Gastos por Etiquetas (Card Deck) e Indicador en Libro de Movimientos (UI-87 a UI-91)",
   "summary": {
-    "total": 118,
-    "done": 112,
+    "total": 123,
+    "done": 117,
     "in_progress": 0,
     "pending": 0,
     "backlog": 6
@@ -1869,6 +1869,104 @@
         "docs/board.json"
       ],
       "completed_at": "2026-12-03T11:57:00-03:00"
+    },
+    {
+      "id": "UI-87",
+      "title": "Especificación del Clasificador de Gastos por Etiquetas e Indicador en Libro",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p1",
+      "spec_reference": "docs/ui/SPEC_EXPENSE_TAG_CLASSIFIER_DECK.md",
+      "dependencies": ["UI-58", "UI-86"],
+      "acceptance_criteria": [
+        "Documentar reglas del mazo de tarjetas apiladas, filtro mensual/Todos y modal de alta rápida de etiqueta en docs/ui/SPEC_EXPENSE_TAG_CLASSIFIER_DECK.md",
+        "Documentar regla condicional del indicador 'X sin clasificar' en TransactionsTable",
+        "Registrar Fase 19 (UI-87 a UI-91) en docs/board.json, docs/ui/README.md y docs/ui/ROADMAP_UI.md"
+      ],
+      "files_to_touch": [
+        "docs/ui/SPEC_EXPENSE_TAG_CLASSIFIER_DECK.md",
+        "docs/board.json",
+        "docs/ui/README.md",
+        "docs/ui/ROADMAP_UI.md"
+      ],
+      "completed_at": "2026-12-04T12:20:00-03:00"
+    },
+    {
+      "id": "UI-88",
+      "title": "Motor Puro del Clasificador de Gastos y Suite de Tests Unitarios",
+      "domain": "core",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_EXPENSE_TAG_CLASSIFIER_DECK.md#2-reglas-de-negocio-y-motor-puro-srcservicesexpense-classifierts",
+      "dependencies": ["UI-87"],
+      "acceptance_criteria": [
+        "Implementar utilidades puras en src/services/expense-classifier.ts para detección sin clasificar, cola por período, salto de tarjetas y resumen mensual",
+        "Crear suite unitaria src/tests/expense-classifier.test.ts cubriendo todos los casos borde"
+      ],
+      "files_to_touch": [
+        "src/services/expense-classifier.ts",
+        "src/tests/expense-classifier.test.ts"
+      ],
+      "completed_at": "2026-12-04T12:22:00-03:00"
+    },
+    {
+      "id": "UI-89",
+      "title": "Endpoint GET /api/transactions/untagged para Gastos sin Etiquetas",
+      "domain": "web",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_EXPENSE_TAG_CLASSIFIER_DECK.md#3-contrato-de-api-backend-get-apitransactionsuntagged",
+      "dependencies": ["UI-88"],
+      "acceptance_criteria": [
+        "Crear web/src/app/api/transactions/untagged/route.ts devolviendo transacciones sin filas en transaction_tags con users(*) unidos",
+        "Soportar parámetro opcional ?month=YYYY-MM y fallback resiliente si transaction_tags aún no existe"
+      ],
+      "files_to_touch": [
+        "web/src/app/api/transactions/untagged/route.ts"
+      ],
+      "completed_at": "2026-12-04T12:24:00-03:00"
+    },
+    {
+      "id": "UI-90",
+      "title": "Mazo Apilado Clasificar Gastos y Modal de Nueva Etiqueta en /settings",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_EXPENSE_TAG_CLASSIFIER_DECK.md#41-sub-vista-clasificar-gastos-en-settings-pestaña-etiquetas",
+      "dependencies": ["UI-89"],
+      "acceptance_criteria": [
+        "Crear web/src/components/settings/CreateTagModal.tsx para crear y pre-seleccionar etiquetas in-situ",
+        "Crear web/src/components/settings/ExpenseClassifierDeck.tsx con tarjetas apiladas, multi-etiqueta, confirmar/saltar y filtro por mes o Todos",
+        "Integrar sub-vista 'Clasificar Gastos' con deep-link (?tab=tags&view=classify&period=...) en web/src/app/settings/page.tsx"
+      ],
+      "files_to_touch": [
+        "web/src/components/settings/CreateTagModal.tsx",
+        "web/src/components/settings/ExpenseClassifierDeck.tsx",
+        "web/src/app/settings/page.tsx",
+        "web/src/app/globals.css"
+      ],
+      "completed_at": "2026-12-04T12:25:00-03:00"
+    },
+    {
+      "id": "UI-91",
+      "title": "Indicador Condicional 'X sin clasificar' en Libro de Movimientos y Cierre CI",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_EXPENSE_TAG_CLASSIFIER_DECK.md#42-indicador-x-sin-clasificar-en-libro-de-movimientos-transactionstabletsx",
+      "dependencies": ["UI-90"],
+      "acceptance_criteria": [
+        "Mostrar pill interactiva '{N} sin clasificar' en Libro de Movimientos (TransactionsTable.tsx) calculada sobre filtered",
+        "Ocultar completamente el indicador cuando todos los movimientos filtrados estén clasificados (N === 0)",
+        "Enlazar directo al clasificador en /settings preservando el período activo y cerrar bitácora (STATUS.md y board.json)"
+      ],
+      "files_to_touch": [
+        "web/src/components/TransactionsTable.tsx",
+        "docs/STATUS.md",
+        "docs/board.json",
+        "docs/ui/ROADMAP_UI.md"
+      ],
+      "completed_at": "2026-12-04T12:26:00-03:00"
     },
     {
       "id": "BOT-01",

@@ -157,6 +157,15 @@ Este documento desglosa el plan de ejecución atómico para implementar el siste
 
 > **Backlog Futuro (Telegram):** `BOT-01` (comando `/fijos` para consulta mensual) y `BOT-02` (consultas en lenguaje natural con Gemini y alertas de vencimientos) registrados en `docs/board.json`.
 
+---
+
+### Fase 19: Clasificador de Gastos por Etiquetas (Card Deck) e Indicador en Libro de Movimientos (`SPEC_EXPENSE_TAG_CLASSIFIER_DECK.md`)
+- [x] **Tarea UI-87:** Especificación técnica del clasificador tipo mazo de tarjetas e indicador condicional en Libro de Movimientos (`docs/ui/SPEC_EXPENSE_TAG_CLASSIFIER_DECK.md`).
+- [x] **Tarea UI-88:** Motor puro compartido (`src/services/expense-classifier.ts`) y suite de tests unitarios (`src/tests/expense-classifier.test.ts`).
+- [x] **Tarea UI-89:** Endpoint REST `GET /api/transactions/untagged` para recuperar gastos sin etiquetas.
+- [x] **Tarea UI-90:** Componentes `CreateTagModal` y `ExpenseClassifierDeck` integrados en la pestaña Etiquetas de `/settings` con filtro mensual/`Todos`, tarjetas apiladas y multi-etiqueta.
+- [x] **Tarea UI-91:** Indicador condicional `"X sin clasificar"` en `TransactionsTable.tsx` con enlace directo al clasificador, verificación integral y cierre de bitácora.
+
 
 
 

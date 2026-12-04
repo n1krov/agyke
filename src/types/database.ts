@@ -223,3 +223,29 @@ export interface FixedExpensesApiPayload {
   summary: FixedExpensesMonthlySummary;
   migrationRequired: boolean;
 }
+
+export interface AnalyticsTagUserOption {
+  id: string;
+  displayName: string;
+}
+
+export interface AnalyticsTagCatalogItem {
+  id: string;
+  name: string;
+  color: TagColorToken;
+}
+
+export interface AnalyticsTagTxRecord {
+  id: string;
+  user_id: string;
+  amount: number;
+  classification: ClassificationType;
+  tagIds: string[];
+}
+
+export interface AnalyticsTagSource {
+  users: AnalyticsTagUserOption[];
+  tags: AnalyticsTagCatalogItem[];
+  currentTransactions: AnalyticsTagTxRecord[];
+  previousTransactions: AnalyticsTagTxRecord[];
+}

@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
   "project": "Agyke",
-  "last_updated": "2026-12-04T12:26:00-03:00",
-  "active_sprint": "Fase 19 - Clasificador de Gastos por Etiquetas (Card Deck) e Indicador en Libro de Movimientos (UI-87 a UI-91)",
+  "last_updated": "2026-12-04T15:20:00-03:00",
+  "active_sprint": "Fase 20 - Analítica por Etiquetas en /analytics (Tabs General / Por Etiquetas, Ranking MoM, Cobertura y Detector de Gastos Hormiga) (UI-92 a UI-96)",
   "summary": {
-    "total": 123,
-    "done": 117,
+    "total": 128,
+    "done": 122,
     "in_progress": 0,
     "pending": 0,
     "backlog": 6
@@ -1967,6 +1967,102 @@
         "docs/ui/ROADMAP_UI.md"
       ],
       "completed_at": "2026-12-04T12:26:00-03:00"
+    },
+    {
+      "id": "UI-92",
+      "title": "Especificación de Analítica por Etiquetas en /analytics (Tabs General / Por Etiquetas)",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p1",
+      "spec_reference": "docs/ui/SPEC_TAG_ANALYTICS_TAB.md",
+      "dependencies": ["UI-91"],
+      "acceptance_criteria": [
+        "Documentar tabs General/Por Etiquetas, filtro de alcance (Todos/50/50/Usuario), cobertura, ranking MoM y detector de gastos hormiga",
+        "Registrar Fase 20 (UI-92 a UI-96) en docs/board.json, docs/ui/README.md y docs/ui/ROADMAP_UI.md"
+      ],
+      "files_to_touch": [
+        "docs/ui/SPEC_TAG_ANALYTICS_TAB.md",
+        "docs/board.json",
+        "docs/ui/README.md",
+        "docs/ui/ROADMAP_UI.md"
+      ],
+      "completed_at": "2026-12-04T15:10:00-03:00"
+    },
+    {
+      "id": "UI-93",
+      "title": "Motor Puro de Analítica por Etiquetas y Detector de Gastos Hormiga + Tests",
+      "domain": "core",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_TAG_ANALYTICS_TAB.md#2-motor-puro-compartido-srcservicestag-analyticsts",
+      "dependencies": ["UI-92"],
+      "acceptance_criteria": [
+        "Implementar buildTagAnalyticsSnapshot y helpers puros en src/services/tag-analytics.ts soportando alcance Todos, 50/50 y Usuario 1..N",
+        "Calcular cobertura de clasificación, ranking con variación MoM coherente por alcance y cuadrantes de gastos hormiga",
+        "Crear suite unitaria src/tests/tag-analytics.test.ts cubriendo multi-etiqueta, mes vacío, 1 compra y comparación MoM"
+      ],
+      "files_to_touch": [
+        "src/services/tag-analytics.ts",
+        "src/tests/tag-analytics.test.ts"
+      ],
+      "completed_at": "2026-12-04T15:12:00-03:00"
+    },
+    {
+      "id": "UI-94",
+      "title": "Extensión de Contratos TypeScript y Payload tagAnalyticsSource en GET /api/analytics",
+      "domain": "web",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_TAG_ANALYTICS_TAB.md#3-contrato-de-api-get-apianalyticsmonthyyyy-mm",
+      "dependencies": ["UI-93"],
+      "acceptance_criteria": [
+        "Agregar tipos de tagAnalyticsSource en src/types/database.ts y web/src/types/database.ts",
+        "Enriquecer GET /api/analytics con tags y transaction_tags del mes actual y mes previo manteniendo resiliencia ante tablas ausentes"
+      ],
+      "files_to_touch": [
+        "src/types/database.ts",
+        "web/src/types/database.ts",
+        "web/src/app/api/analytics/route.ts"
+      ],
+      "completed_at": "2026-12-04T15:15:00-03:00"
+    },
+    {
+      "id": "UI-95",
+      "title": "Componente TagAnalyticsTab (Cobertura, Ranking MoM y Detector de Gastos Hormiga)",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_TAG_ANALYTICS_TAB.md#4-diseño-visual-y-componentes-websrccomponentsanalyticstaganalyticstabtsx",
+      "dependencies": ["UI-94"],
+      "acceptance_criteria": [
+        "Implementar filtro rápido Todos / Solo 50/50 / Por Usuario (1..N) con recálculo instantáneo",
+        "Renderizar barra/KPI de cobertura con enlace directo al clasificador en /settings cuando hay pendientes",
+        "Renderizar Ranking por Etiqueta con variación MoM, fila Sin Clasificar y ScatterChart Detector de Gastos Hormiga con cross-highlight"
+      ],
+      "files_to_touch": [
+        "web/src/components/analytics/TagAnalyticsTab.tsx"
+      ],
+      "completed_at": "2026-12-04T15:18:00-03:00"
+    },
+    {
+      "id": "UI-96",
+      "title": "Integración de Tabs General / Por Etiquetas en /analytics y Cierre CI/Bitácora",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_TAG_ANALYTICS_TAB.md#1-propósito-y-alcance",
+      "dependencies": ["UI-95"],
+      "acceptance_criteria": [
+        "Integrar tabs General y Por Etiquetas en web/src/app/analytics/page.tsx con soporte de query params (?tab=tags&month=YYYY-MM)",
+        "Validar todos los tests unitarios, transpilación limpia y npm run board, y cerrar docs/STATUS.md y docs/board.json"
+      ],
+      "files_to_touch": [
+        "web/src/app/analytics/page.tsx",
+        "docs/STATUS.md",
+        "docs/board.json",
+        "docs/ui/ROADMAP_UI.md"
+      ],
+      "completed_at": "2026-12-04T15:20:00-03:00"
     },
     {
       "id": "BOT-01",

@@ -31,8 +31,11 @@ import {
   SlidersHorizontal,
   Trophy,
   Activity,
+  Tag as TagIcon,
+  BarChart3,
   type LucideIcon,
 } from 'lucide-react';
+import { isValidMonthKey } from '@/shared/lib/ledger-period';
 import {
   PRIMARY_NAV_ITEMS,
   isNavItemActive,
@@ -44,6 +47,9 @@ import { UserAvatar } from '../../components/UserAvatar';
 import { MobileBottomDock } from '../../components/MobileBottomDock';
 import { ThemeToggle, useTheme } from '../../components/ThemeToggle';
 import { UserClassificationGrid } from '../../components/UserClassificationGrid';
+import { TagAnalyticsTab } from '../../components/analytics/TagAnalyticsTab';
+
+type AnalyticsTab = 'general' | 'tags';
 
 const USER_SERIES_DARK = ['#60A5FA', '#34D399', '#FBBF24', '#A78BFA', '#FB7185', '#22D3EE'];
 const USER_SERIES_LIGHT = ['#2563EB', '#059669', '#D97706', '#7C3AED', '#E11D48', '#0891B2'];
@@ -58,6 +64,7 @@ const ANALYTICS_NAV_ICONS: Record<NavItemId, LucideIcon> = {
 };
 
 export default function AnalyticsPage() {
+  const [activeTab, setActiveTab] = useState<AnalyticsTab>('general');
   const [data, setData] = useState<AnalyticsMonthPayload | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedMonth, setSelectedMonth] = useState<string>('');
@@ -86,10 +93,28 @@ export default function AnalyticsPage() {
     let ignore = false;
     async function initAnalytics() {
       try {
-        const res = await fetch('/api/analytics');
+        let initialMonthParam: string | null = null;
+        let initialTabParam: string | null = null;
+
+        if (typeof window !== 'undefined') {
+          const params = new URLSearchParams(window.location.search);
+          const rawMonth = params.get('month');
+          if (rawMonth && isValidMonthKey(rawMonth)) {
+            initialMonthParam = rawMonth;
+          }
+          initialTabParam = params.get('tab');
+        }
+
+        const url = initialMonthParam
+          ? `/api/analytics?month=${initialMonthParam}`
+          : '/api/analytics';
+        const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const payload: AnalyticsMonthPayload = await res.json();
         if (ignore) return;
+        if (initialTabParam === 'tags') {
+          setActiveTab('tags');
+        }
         setData(payload);
         setSelectedMonth(payload.selectedMonth);
       } catch (err) {
@@ -214,6 +239,21 @@ export default function AnalyticsPage() {
       return flat;
     });
   }, [data, interactionSeries]);
+
+  const unclassifiedMonthCount = useMemo(() => {
+    const txs = data?.tagAnalyticsSource?.currentTransactions;
+    if (!txs) return 0;
+    const validIds = new Set(
+      (data?.tagAnalyticsSource?.tags || []).map((t) => t.id)
+    );
+    let count = 0;
+    for (const tx of txs) {
+      if (!tx.tagIds.some((id) => validIds.has(id))) {
+        count += 1;
+      }
+    }
+    return count;
+  }, [data]);
 
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] relative selection:bg-neutral-800 selection:text-white dark:selection:bg-neutral-200 dark:selection:text-neutral-900 pb-28 md:pb-16 transition-colors">
@@ -400,6 +440,69 @@ export default function AnalyticsPage() {
           </div>
         ) : data ? (
           <>
+            {/* Selector de Pestañas Editorial: General vs Por Etiquetas */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div
+                role="tablist"
+                aria-label="Vistas de Analítica"
+                className="inline-flex items-center p-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] self-start"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'general'}
+                  onClick={() => setActiveTab('general')}
+                  className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-mono transition-all cursor-pointer ${
+                    activeTab === 'general'
+                      ? 'bg-[var(--surface)] text-[var(--text-primary)] font-semibold shadow-xs border border-[var(--border-hairline)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <BarChart3 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>General</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'tags'}
+                  onClick={() => setActiveTab('tags')}
+                  className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-mono transition-all cursor-pointer ${
+                    activeTab === 'tags'
+                      ? 'bg-[var(--surface)] text-[var(--text-primary)] font-semibold shadow-xs border border-[var(--border-hairline)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <TagIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>Por Etiquetas</span>
+                  {unclassifiedMonthCount > 0 && (
+                    <span
+                      title={`${unclassifiedMonthCount} gastos sin clasificar en ${data.monthLabel}`}
+                      className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 tabular-nums"
+                    >
+                      {unclassifiedMonthCount}
+                    </span>
+                  )}
+                </button>
+              </div>
+
+              <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                {data.monthLabel} · {data.kpis.transaccionesCount}{' '}
+                {data.kpis.transaccionesCount === 1
+                  ? 'movimiento'
+                  : 'movimientos'}
+              </span>
+            </div>
+
+            {activeTab === 'tags' ? (
+              <TagAnalyticsTab
+                selectedMonth={data.selectedMonth}
+                monthLabel={data.monthLabel}
+                source={data.tagAnalyticsSource}
+                isDark={isDark}
+              />
+            ) : (
+              <>
             {/* KPI Strip: 4 Cifras Monumentales del Mes */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
               {/* KPI 1: Gasto Total Mes */}
@@ -907,6 +1010,8 @@ export default function AnalyticsPage() {
                   ))}
                 </div>
               </div>
+            )}
+              </>
             )}
           </>
         ) : null}

@@ -46,5 +46,7 @@ Esta carpeta contiene la documentación oficial, modelado y especificaciones té
    * Corte mensual por defecto (mes en curso) en el Libro de Movimientos (`/`) con navegador de meses, switch a `Historial total` (`ALL`), suma filtrada y atajos de búsqueda global.
 20. [`SPEC_EXPENSE_TAG_CLASSIFIER_DECK.md`](./SPEC_EXPENSE_TAG_CLASSIFIER_DECK.md):
    * Clasificador de gastos sin etiquetas tipo mazo de tarjetas apiladas en `/settings` (con filtro por mes o todos, multi-etiqueta y modal de creación rápida) e indicador condicional `"X sin clasificar"` en el Libro de Movimientos.
-21. [`ROADMAP_UI.md`](./ROADMAP_UI.md):
+21. [`SPEC_TAG_ANALYTICS_TAB.md`](./SPEC_TAG_ANALYTICS_TAB.md):
+   * Pestaña `Por Etiquetas` en `/analytics`: filtro de alcance (`Todos` / `Solo 50/50` / `Por Usuario`), cobertura de clasificación, ranking por etiqueta con variación MoM + fila `Sin clasificar` y Detector de Gastos Hormiga (frecuencia vs. ticket promedio).
+22. [`ROADMAP_UI.md`](./ROADMAP_UI.md):
    * Plan de ejecución estructurado en fases atómicas bajo la metodología Spec-Driven Development (SDD).

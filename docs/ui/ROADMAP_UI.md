@@ -166,6 +166,15 @@ Este documento desglosa el plan de ejecución atómico para implementar el siste
 - [x] **Tarea UI-90:** Componentes `CreateTagModal` y `ExpenseClassifierDeck` integrados en la pestaña Etiquetas de `/settings` con filtro mensual/`Todos`, tarjetas apiladas y multi-etiqueta.
 - [x] **Tarea UI-91:** Indicador condicional `"X sin clasificar"` en `TransactionsTable.tsx` con enlace directo al clasificador, verificación integral y cierre de bitácora.
 
+---
+
+### Fase 20: Analítica por Etiquetas en `/analytics` (`SPEC_TAG_ANALYTICS_TAB.md`)
+- [x] **Tarea UI-92:** Especificación técnica de la pestaña `Por Etiquetas` en `/analytics` (`docs/ui/SPEC_TAG_ANALYTICS_TAB.md`).
+- [x] **Tarea UI-93:** Motor puro compartido (`src/services/tag-analytics.ts`) y suite de tests unitarios (`src/tests/tag-analytics.test.ts`).
+- [x] **Tarea UI-94:** Extensión de tipos (`src/types/database.ts`, `web/src/types/database.ts`) y `tagAnalyticsSource` en `GET /api/analytics`.
+- [x] **Tarea UI-95:** Componente `TagAnalyticsTab.tsx` (filtro de alcance, barra/KPI de cobertura, Ranking por Etiqueta + MoM + Sin Clasificar y Detector de Gastos Hormiga).
+- [x] **Tarea UI-96:** Integración de pestañas `General` / `Por Etiquetas` en `/analytics`, verificación integral y cierre de bitácora.
+
 
 
 

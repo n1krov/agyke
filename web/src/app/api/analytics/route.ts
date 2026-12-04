@@ -16,6 +16,10 @@ import type {
   AnalyticsClassificationItem,
   AnalyticsDayOfWeekItem,
   AnalyticsTopExpense,
+  AnalyticsTagCatalogItem,
+  AnalyticsTagSource,
+  AnalyticsTagTxRecord,
+  Tag,
   User,
   Transaction,
 } from '../../../types/database';
@@ -88,7 +92,7 @@ export async function GET(request: Request) {
     const monthShort = MONTH_SHORT_ES[monthNum - 1];
 
     // Consultas concurrentes a Supabase
-    const [usersRes, currentTxRes, prevTxRes, allDatesRes] = await Promise.all([
+    const [usersRes, currentTxRes, prevTxRes, allDatesRes, tagsRes] = await Promise.all([
       supabase.from('users').select('*').order('created_at', { ascending: true }),
       supabase
         .from('transactions')
@@ -98,13 +102,14 @@ export async function GET(request: Request) {
         .order('created_at', { ascending: true }),
       supabase
         .from('transactions')
-        .select('amount')
+        .select('id, user_id, amount, classification')
         .gte('created_at', prevStartDate.toISOString())
         .lt('created_at', prevEndDate.toISOString()),
       supabase
         .from('transactions')
         .select('created_at')
         .order('created_at', { ascending: false }),
+      supabase.from('tags').select('id, name, color').order('name', { ascending: true }),
     ]);
 
     if (usersRes.error) throw usersRes.error;
@@ -113,8 +118,74 @@ export async function GET(request: Request) {
 
     const usersData: User[] = usersRes.data || [];
     const currentTxData: Transaction[] = currentTxRes.data || [];
-    const prevTxData: { amount: number | string }[] = prevTxRes.data || [];
+    const prevTxData: {
+      id: string;
+      user_id: string;
+      amount: number | string;
+      classification: ClassificationType;
+    }[] = prevTxRes.data || [];
     const allDatesData: { created_at: string }[] = allDatesRes.data || [];
+
+    // Catálogo de etiquetas y relaciones N:M para mes actual y mes previo (resiliente si falta migración)
+    const tagsCatalog: AnalyticsTagCatalogItem[] =
+      !tagsRes.error && tagsRes.data
+        ? (tagsRes.data as Pick<Tag, 'id' | 'name' | 'color'>[]).map((t) => ({
+            id: t.id,
+            name: t.name,
+            color: t.color,
+          }))
+        : [];
+
+    const allRelevantTxIds = Array.from(
+      new Set([
+        ...currentTxData.map((t) => t.id),
+        ...prevTxData.map((t) => t.id),
+      ])
+    );
+
+    const txTagsByTxId = new Map<string, string[]>();
+    if (allRelevantTxIds.length > 0 && tagsCatalog.length > 0) {
+      const txTagsRes = await supabase
+        .from('transaction_tags')
+        .select('transaction_id, tag_id')
+        .in('transaction_id', allRelevantTxIds);
+
+      if (!txTagsRes.error && txTagsRes.data) {
+        for (const rel of txTagsRes.data as { transaction_id: string; tag_id: string }[]) {
+          const list = txTagsByTxId.get(rel.transaction_id) || [];
+          list.push(rel.tag_id);
+          txTagsByTxId.set(rel.transaction_id, list);
+        }
+      }
+    }
+
+    const tagUsers = usersData.map((u) => ({
+      id: u.id,
+      displayName: getUserDisplayName(u, 'Usuario'),
+    }));
+
+    const currentTagTxRecords: AnalyticsTagTxRecord[] = currentTxData.map((t) => ({
+      id: t.id,
+      user_id: t.user_id,
+      amount: Number(t.amount),
+      classification: t.classification,
+      tagIds: txTagsByTxId.get(t.id) || [],
+    }));
+
+    const previousTagTxRecords: AnalyticsTagTxRecord[] = prevTxData.map((t) => ({
+      id: t.id,
+      user_id: t.user_id,
+      amount: Number(t.amount),
+      classification: t.classification,
+      tagIds: txTagsByTxId.get(t.id) || [],
+    }));
+
+    const tagAnalyticsSource: AnalyticsTagSource = {
+      users: tagUsers,
+      tags: tagsCatalog,
+      currentTransactions: currentTagTxRecords,
+      previousTransactions: previousTagTxRecords,
+    };
 
     // Meses disponibles
     const monthSet = new Set<string>();
@@ -332,6 +403,7 @@ export async function GET(request: Request) {
       classificationByUser,
       dayOfWeekIntensity,
       topExpenses,
+      tagAnalyticsSource,
     };
 
     return NextResponse.json(responsePayload);

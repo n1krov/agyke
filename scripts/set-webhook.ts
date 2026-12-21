@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import { TELEGRAM_BOT_COMMANDS } from '../src/bot/commands/catalog';
 dotenv.config();
 
 async function main() {
@@ -40,6 +41,18 @@ async function main() {
     if (data.ok) {
       console.log('✅ Webhook configurado exitosamente en Telegram!');
       console.log('Respuesta:', JSON.stringify(data, null, 2));
+
+      const commandsRes = await fetch(`https://api.telegram.org/bot${token}/setMyCommands`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ commands: TELEGRAM_BOT_COMMANDS }),
+      });
+      const commandsData = await commandsRes.json();
+      if (commandsData.ok) {
+        console.log('✅ Menú nativo de comandos (/) sincronizado en Telegram!');
+      } else {
+        console.warn('⚠️ No se pudo configurar setMyCommands:', commandsData);
+      }
     } else {
       console.error('❌ Telegram devolvió un error:', data);
     }

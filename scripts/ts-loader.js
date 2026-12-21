@@ -13,16 +13,43 @@ const MOCKS = {
     }
   `,
   '@google/generative-ai': `
+    export const SchemaType = {
+      OBJECT: 'OBJECT',
+      STRING: 'STRING',
+      NUMBER: 'NUMBER',
+      BOOLEAN: 'BOOLEAN',
+      ARRAY: 'ARRAY'
+    };
+    export const FunctionCallingMode = {
+      AUTO: 'AUTO',
+      ANY: 'ANY',
+      NONE: 'NONE'
+    };
     export class GoogleGenerativeAI {
       constructor() {}
       getGenerativeModel() {
         return {
-          generateContent: () => Promise.resolve({ response: { text: () => '{"amount":0,"concept":"Gasto general"}' } })
+          generateContent: () => Promise.resolve({ response: { text: () => '{"amount":0,"concept":"Gasto general"}' } }),
+          startChat: () => ({
+            sendMessage: () => Promise.resolve({ response: { functionCalls: () => [], text: () => '' } })
+          })
         };
       }
     }
   `,
   'grammy': `
+    export class Context {}
+    export class InlineKeyboard {
+      constructor() { this.inline_keyboard = [[]]; }
+      text(label, data) {
+        this.inline_keyboard[this.inline_keyboard.length - 1].push({ text: label, callback_data: data });
+        return this;
+      }
+      row() {
+        this.inline_keyboard.push([]);
+        return this;
+      }
+    }
     export class Bot {
       constructor() {}
       use() {}

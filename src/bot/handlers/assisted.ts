@@ -1,28 +1,16 @@
 import { InlineKeyboard } from 'grammy';
 import { AgykeContext } from '../../types/context';
 import { supabase } from '../../lib/supabase';
-import { processMediaWithGemini } from '../../services/gemini';
 import { parseAudioMessage } from '../../services/multimodal/audio-parser';
 import { parseReceiptImage } from '../../services/multimodal/receipt-parser';
 import { parsePdfDocument } from '../../services/multimodal/pdf-parser';
 import type { ExtractedExpenseDraft } from '../../types/multimodal';
 import { SourceType, ClassificationType } from '../../types/database';
 import { getSession, setSession, clearSession } from '../../services/session';
-import { gastoCommandHandler, getClassificationKeyboard, VALID_CLASSIFICATIONS } from '../commands/gasto';
+import { getClassificationKeyboard, VALID_CLASSIFICATIONS } from '../commands/gasto';
 import { calculateDebtImpact, updateBalance } from '../../services/balance';
-import { saldoCommandHandler } from '../commands/saldo';
-import { helpCommandHandler } from '../commands/help';
-
-export function tryParseNumberPrefix(text: string): number | null {
-  const firstToken = text.split(/\s+/)[0];
-  if (!firstToken) return null;
-  const rawAmount = firstToken.replace('$', '').replace(/\./g, '').replace(',', '.');
-  const amount = parseFloat(rawAmount);
-  if (!isNaN(amount) && amount > 0 && /^\$?[\d.,]+$/.test(firstToken)) {
-    return amount;
-  }
-  return null;
-}
+import { askFinancialAssistant } from '../../services/bot-assistant';
+import { replySafeMarkdown } from '../commands/catalog';
 
 async function downloadTelegramFile(fileId: string): Promise<{ buffer: Buffer; filePath: string }> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
@@ -224,68 +212,22 @@ export async function assistedFlowHandler(ctx: AgykeContext): Promise<void> {
     const isText = Boolean(ctx.message?.text);
 
     if (isText && textMsg) {
-      // Si el texto empieza con / de otro comando (ej: /saldo, /help, /cancelar, /start), dejar que grammy lo maneje
-      if (textMsg.startsWith('/') && !textMsg.toLowerCase().startsWith('/gasto')) {
+      // Comandos desconocidos con '/': no derivar a Gemini ni disparar flujos implícitos
+      if (textMsg.startsWith('/')) {
+        await replySafeMarkdown(
+          ctx,
+          '❓ Comando no reconocido. Usá `/help` para ver los comandos disponibles.'
+        );
         return;
       }
 
-      // Caso A: El texto coincide con "gasto" o "/gasto" (ej: "gasto", "gasto 1000", "gasto 1000 pollo 50")
-      const gastoMatch = textMsg.match(/^(\/)?gasto(?:\s+(.*))?$/i);
-      if (gastoMatch) {
-        const args = gastoMatch[2] || '';
-        await gastoCommandHandler(ctx, args);
-        return;
-      }
-
-      // Caso B: El texto empieza con un número / monto (ej: "3344 carne", "1000 pollo 50", "$15000 Coto")
-      const leadingAmount = tryParseNumberPrefix(textMsg);
-      if (leadingAmount !== null) {
-        await gastoCommandHandler(ctx, textMsg);
-        return;
-      }
-
-      const normalizedText = textMsg.toLowerCase().trim();
-
-      // Caso C: Consultar saldo en lenguaje natural (ej: "ver saldo", "saldo", "balance", "ver balance", "cuanto debemos")
-      const isSaldoQuery = /^(ver\s+)?(saldo|balance)s?$/i.test(normalizedText) ||
-                           normalizedText === 'cuanto debemos' ||
-                           normalizedText === 'cuánto debemos' ||
-                           normalizedText === 'estado';
-      if (isSaldoQuery) {
-        await saldoCommandHandler(ctx);
-        return;
-      }
-
-      // Caso D: Consultar ayuda en lenguaje natural (ej: "ayuda", "help", "comandos")
-      const isHelpQuery = /^(ayuda|help|comandos)$/i.test(normalizedText);
-      if (isHelpQuery) {
-        await helpCommandHandler(ctx);
-        return;
-      }
-
-      // Caso E: Cancelar en lenguaje natural (ej: "cancelar", "cancel")
-      const isCancelQuery = /^(cancelar|cancel)$/i.test(normalizedText);
-      if (isCancelQuery) {
-        clearSession(telegramId);
-        await ctx.reply('❌ Operación cancelada.');
-        return;
-      }
-
-      // Caso F: Cualquier otro texto plano (ej: "hola", "buenas", "que tal")
-      // Responder con un menú interactivo de botones de acceso rápido
-      const quickMenuKeyboard = new InlineKeyboard()
-        .text('💰 Registrar Gasto', 'action:gasto')
-        .text('📊 Ver Saldo', 'action:saldo')
-        .row()
-        .text('💡 Ayuda / Comandos', 'action:help');
-
-      await ctx.reply(
-        `👋 ¿Qué te gustaría hacer en *Agyke*?\nSelecciona una opción rápida:`,
-        {
-          parse_mode: 'Markdown',
-          reply_markup: quickMenuKeyboard
-        }
-      );
+      // Todo texto libre (sin sesión de wizard activa y sin '/') va al Asistente Gemini solo lectura
+      await ctx.replyWithChatAction?.('typing').catch(() => {});
+      const result = await askFinancialAssistant(textMsg, {
+        currentUserId: user.id,
+        currentUserName: user.name,
+      });
+      await replySafeMarkdown(ctx, result.reply);
       return;
     }
 

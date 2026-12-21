@@ -5,10 +5,10 @@
 ---
 
 ## 1. Identificación y Estado de Git
-* **Fecha de corte:** 4 de Diciembre de 2026.
-* **Rama Activa:** `dev` (implementación local de Fases 19 y 20 sobre `dev`).
-* **Rama Base:** `dev` (`origin/dev`, `efaa5de`) | **Rama de Producción:** `origin/master` (`ac8e5e4` — Fase 15 y Multimodal desplegados).
-* **Último Estado:** Implementación completa de Fase 20 (`UI-92` a `UI-96`: Pestaña `Por Etiquetas` en `/analytics` con filtro de alcance, barra/KPI de cobertura, Ranking por Etiqueta + MoM + Sin Clasificar y Detector de Gastos Hormiga), 68/68 tests puros en verde, transpilación completa verificada y tablero `npm run board` en 122/128.
+* **Fecha de corte:** 21 de Diciembre de 2026.
+* **Rama Activa:** `dev` (implementación local de Fase 21 sobre `dev`).
+* **Rama Base:** `dev` (`origin/dev`, `1bbe7a7`) | **Rama de Producción:** `origin/master` (`ac8e5e4` — Fase 15 y Multimodal desplegados).
+* **Último Estado:** Implementación completa de Fase 21 (`BOT-01` a `BOT-05`: Bot Command-First con menú nativo `/`, `/ver_balance`, `/fijos` interactivo con botones de pago, `/resumen`, eliminación de atajos implícitos de texto plano y Asistente Gemini con Function Calling de solo lectura sobre Supabase). 83/83 tests unitarios/asistente en verde con `node --experimental-strip-types`, sintaxis verificada y tablero `npm run board` en 127/131.
 
 ---
 
@@ -19,11 +19,12 @@
 | **Cálculo Financiero (`balance.ts`)** |  Listo | 10 tests unitarios | Invariante de `net_balance` y los 4 botones (`50`, `100`, `-100`, `0`). |
 | **Parser Gemini Flash (`gemini.ts`)** |  Listo | 6 tests unitarios | Resiliencia multimodelo (`gemini-3.6-flash` -> `3.5-flash-lite` -> fallback local). |
 | **Gestor de Sesiones (`session.ts`)** |  Listo | 4 tests unitarios | Manejo de borradores conversacionales paso a paso por usuario. |
-| **Bot Handlers (`src/bot/`)** |  Listo | Validado en build | Comandos `/start`, `/gasto`, `/saldo`, `/help`, `/cancelar`, callbacks y flujo asistido. |
-| **Serverless Webhook (`web/.../webhook`)** |  Listo | Compila en Next.js | Desacoplado de `bot.start()`, compatible con Vercel Serverless. |
+| **Bot Handlers (`src/bot/`)** |  Listo | 10 tests asistente + integración | Command-First (`/gasto`, `/ver_balance`, `/fijos`, `/resumen`, `/cancelar`, `/help`), callbacks `fijo:*`, multimodal intacto y texto libre -> Gemini solo lectura. |
+| **Asistente Gemini (`bot-assistant.ts`)** |  Listo | 10 tests unitarios | Function Calling con 5 tools de solo lectura sobre Supabase, `MAX_TOOL_ROUNDS=3`, timeout y fallback limpio. |
+| **Serverless Webhook (`web/.../webhook`)** |  Listo | Compila en Next.js | Desacoplado de `bot.start()`, compatible con Vercel Serverless. `setMyCommands` en `setup-webhook` y `set-webhook.ts`. |
 | **Dashboard Frontend (`web/.../page.tsx`)** |  Listo | 0 errores ESLint | Tablas de transacciones, filtros, métricas de balance y gráficos Recharts. |
 | **Autenticación Ligera PIN (`/login`)** |  Listo | 5 tests unitarios | Tokens HMAC-SHA256, cookies httpOnly y middleware Next.js. |
-| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 122/128 tareas completadas (0 pendientes activas, 6 en backlog), verificado con `npm run board`. |
+| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 127/131 tareas completadas (0 pendientes activas, 4 en backlog), verificado con `npm run board`. |
 | **Clasificador de Gastos (`/settings`)** |  Listo | 9 tests unitarios | Mazo de tarjetas apiladas para etiquetar gastos pendientes, filtro por mes o Todos, modal de alta rápida de etiqueta e indicador `"X sin clasificar"` en Libro de Movimientos. |
 | **Analítica por Etiquetas (`/analytics`)** |  Listo | 5 tests unitarios | Pestañas `General` / `Por Etiquetas`, filtro `Todos / 50/50 / Usuario`, cobertura, Ranking + MoM + Sin Clasificar y Detector de Gastos Hormiga. |
 | **Gastos Fijos (`/fijos`)** |  Listo | 7 tests unitarios | ABM web completo, vencimientos mensuales, `Pagado` (sin deuda) vs `Con diferencia` (sin doble conteo) y reversión. |
@@ -105,6 +106,11 @@
   1. **Motor Puro Compartido (`src/services/tag-analytics.ts`):** Cálculo determinista por alcance (`Todos`, `Solo 50/50`, `Usuario 1..N`) aplicado simétricamente al mes actual y al mes previo, cobertura de clasificación (`% monto` y `% movimientos`), transparencia multi-etiqueta (`multiTagTxCount`), ranking con variación MoM y cuadrantes de frecuencia vs. ticket promedio (`ant_expense`, `critical`, `big_ticket`, `low_impact`), verificado con 5 tests en `src/tests/tag-analytics.test.ts`.
   2. **Extensión de `GET /api/analytics`:** Inclusión del bloque retrocompatible y resiliente `tagAnalyticsSource` (catálogo de etiquetas, usuarios `1..N` y asignaciones N:M del mes actual y previo) para recálculo instantáneo de filtros de alcance en cliente sin peticiones adicionales.
   3. **Pestañas en `/analytics` y `TagAnalyticsTab.tsx`:** Segmented control `General` / `Por Etiquetas` (con soporte `?tab=tags&month=YYYY-MM`), barra/KPI de cobertura con acceso directo al clasificador en `/settings`, ranking de barras horizontales con variación MoM + fila `Sin clasificar` y `ScatterChart` Detector de Gastos Hormiga con cross-highlight interactivo.
+* **ADR-039 (Bot Command-First, `/fijos` Interactivo, `/resumen` y Asistente Gemini con Function Calling de Solo Lectura — Fase 21):** Se formalizó e implementó [`docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md`](./bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md) (`BOT-01` a `BOT-05`):
+  1. **Separación Estricta del Chat:** Se eliminaron todos los atajos implícitos de texto plano en `src/bot/handlers/assisted.ts` (`"gasto ..."`, `tryParseNumberPrefix`, `"ver saldo"`, `"ayuda"`, `"cancelar"` sin `/`). Los comandos `/` son explícitos y se sincronizan al menú nativo de Telegram (`TELEGRAM_BOT_COMMANDS` + `setMyCommands`). Comandos desconocidos con `/` responden avisando `/help` sin invocar a Gemini. El flujo multimodal (audio, foto, PDF) queda intacto.
+  2. **`/fijos` Interactivo y Servicio Compartido (`src/services/fixed-expenses-db.ts` + `src/bot/commands/fijos.ts`):** Consulta mensual de gastos fijos y vencimientos reutilizando `buildMonthlyFixedExpenseItems` y `summarizeMonthlyFixedExpenses`. Botones inline de pago (`fijo:ask`, `fijo:pay` con `:s`/`:h`/`:f`, `fijo:back`, todos <= 55 bytes) reutilizando `buildFixedExpensePaymentTransactions` y `updateBalance()` con prevención de doble pago y rollback defensivo.
+  3. **Asistente Gemini Solo Lectura (`src/services/bot-data-tools.ts` + `src/services/bot-assistant.ts`):** 5 tools de solo lectura (`get_balance`, `get_fixed_expenses`, `get_monthly_summary`, `search_transactions`, `get_recent_transactions`) consumidas vía Function Calling (`FunctionCallingMode.AUTO`), `MAX_TOOL_ROUNDS = 3`, cadena de modelos `getCandidateModels()`, timeout `withAbortTimeout` y fallback limpio sin alucinar cifras.
+  4. **`/resumen` y Formato Seguro:** Comando `/resumen [YYYY-MM]` reutilizando `toolGetMonthlySummary()` y helpers `replySafeMarkdown`/`editSafeMarkdown` en `src/bot/commands/catalog.ts`.
 
 ---
 
@@ -140,12 +146,12 @@
 - [x] Especificación e Implementación Completa de Fases 17 y 18 (`UI-77` a `UI-86` - ADR-036): Fix integral de navbar mobile (`ThemeToggle` único con `twMerge`, `/analytics` sub-barra táctil y Dock móvil de 5 tabs con `/fijos`), Evolución Acumulada comparativa multi-línea en `/`, Corte Mensual por defecto con switch `Historial total` en `TransactionsTable` (`src/lib/ledger-period.ts`) y Módulo de Gastos Fijos `/fijos` (`supabase/schema.sql`, `src/services/fixed-expenses.ts`, endpoints `/api/fixed-expenses/*` y UI modular en `web/src/components/fixed/`).
 - [x] Especificación e Implementación Completa de Fase 19 (`UI-87` a `UI-91` - ADR-037): Motor puro `src/services/expense-classifier.ts` + 9 tests unitarios (`src/tests/expense-classifier.test.ts`), endpoint `GET /api/transactions/untagged`, mazo de tarjetas apiladas (`ExpenseClassifierDeck.tsx`) + modal de creación rápida (`CreateTagModal.tsx`) en `/settings` con filtro mensual/`Todos`, e indicador condicional `"X sin clasificar"` en `TransactionsTable.tsx`.
 - [x] Especificación e Implementación Completa de Fase 20 (`UI-92` a `UI-96` - ADR-038): Motor puro `src/services/tag-analytics.ts` + 5 tests unitarios (`src/tests/tag-analytics.test.ts`), `tagAnalyticsSource` en `GET /api/analytics`, componente `TagAnalyticsTab.tsx` (alcance `Todos / 50/50 / Usuario`, cobertura, Ranking + MoM + Sin Clasificar y Detector de Gastos Hormiga) y pestañas `General` / `Por Etiquetas` en `/analytics`.
+- [x] Especificación e Implementación Completa de Fase 21 (`BOT-01` a `BOT-05` - ADR-039): Spec `docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md`, `fixed-expenses-db.ts`, `bot-data-tools.ts`, `bot-assistant.ts` (Function Calling solo lectura), catálogo/menú nativo `/` (`catalog.ts`), comandos `/ver_balance`, `/fijos` interactivo con botones inline y `/resumen`, limpieza de `assisted.ts`, sincronización `setMyCommands` en `set-webhook.ts` / `setup-webhook/route.ts` y tests en `bot-assistant.test.ts` + `integration.test.ts`.
 
 ### Pendientes del Roadmap
 - [ ] Backlog Arquitectural pospuesto (`UI-21` a `UI-24`: Gran Dashboard Fullscreen / Kiosk Mode).
-- [ ] Backlog Bot pospuesto (`BOT-01`, `BOT-02`: Comando `/fijos`, consultas con Gemini y recordatorios de vencimientos en Telegram).
 
 ---
 
 ## 5. Próxima Acción Inmediata
-Revisar y pushear los cambios de Fase 20 (`UI-92` a `UI-96`) para validación completa de GitHub Actions CI (`typecheck`, `lint`, `test` y `build`).
+Correr `npm test`, `npm run typecheck`, `npm run lint` y `npm run build` en un entorno con `node_modules` instalado (o al pushear a CI) para validar la suite completa de integración de `grammY` y el build de Next.js 16 de la Fase 21 (`BOT-01` a `BOT-05`), y sincronizar el webhook en producción (`npm run set:webhook` o `POST /api/telegram/setup-webhook`) para activar el nuevo menú `/` en Telegram.

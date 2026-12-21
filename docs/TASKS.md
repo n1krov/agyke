@@ -56,3 +56,13 @@
 - [x] Validar endpoint serverless y configuración de webhook (`/api/telegram/webhook`, `/api/telegram/setup-webhook`, `scripts/set-webhook.ts`).
 - [x] Verificar la matriz de variables de entorno para Vercel y Supabase según `REQUIREMENTS_PROD.md`.
 - [x] Documentar y verificar el checklist de paso a producción (`dev` -> `master`) con CI validado.
+
+### [x] Fase 21: Bot Command-First, `/fijos` Interactivo, `/resumen` y Asistente Gemini (`BOT-01` a `BOT-05`)
+- [x] Formalizar especificación en `docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md`.
+- [x] Implementar `src/services/fixed-expenses-db.ts` (`fetchMonthlyFixedExpensesSnapshot`, `recordFixedExpensePaymentFromBot` con prevención de doble pago y rollback defensivo).
+- [x] Implementar 5 tools de solo lectura en `src/services/bot-data-tools.ts` (`get_balance`, `get_fixed_expenses`, `get_monthly_summary`, `search_transactions`, `get_recent_transactions`).
+- [x] Implementar orquestador stateless `src/services/bot-assistant.ts` con Function Calling de Gemini, `MAX_TOOL_ROUNDS = 3`, timeout y fallback limpio.
+- [x] Crear `src/bot/commands/catalog.ts` (`TELEGRAM_BOT_COMMANDS`, `replySafeMarkdown`, `editSafeMarkdown`), `src/bot/commands/fijos.ts` y `src/bot/commands/resumen.ts`.
+- [x] Registrar `/ver_balance`, `/fijos`, `/resumen` y `setMyCommands` en `src/bot/index.ts`, `scripts/set-webhook.ts` y `web/src/app/api/telegram/setup-webhook/route.ts`.
+- [x] Limpiar atajos implícitos de texto plano en `src/bot/handlers/assisted.ts` derivando texto libre a Gemini y manteniendo intacto el flujo multimodal.
+- [x] Extender `src/tests/supabase-mock.ts`, `scripts/ts-loader.js`, crear `src/tests/bot-assistant.test.ts` y ampliar `src/tests/integration.test.ts`.

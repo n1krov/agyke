@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { TELEGRAM_BOT_COMMANDS } from '@/shared/bot/commands/catalog';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,9 +74,23 @@ export async function POST(req: Request) {
     const res = await fetch(telegramApiUrl.toString(), { method: 'POST' });
     const data = await res.json();
 
+    let commandsResponse: unknown = null;
+    try {
+      const cmdRes = await fetch(`https://api.telegram.org/bot${token}/setMyCommands`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ commands: TELEGRAM_BOT_COMMANDS }),
+      });
+      commandsResponse = await cmdRes.json();
+    } catch (cmdErr) {
+      console.warn('[SetupWebhook POST] Error configurando setMyCommands:', cmdErr);
+      commandsResponse = { ok: false, error: cmdErr instanceof Error ? cmdErr.message : 'Error desconocido' };
+    }
+
     return NextResponse.json({
       target_url: targetUrl,
-      telegram_response: data
+      telegram_response: data,
+      commands_response: commandsResponse
     });
   } catch (err: unknown) {
     console.error('[SetupWebhook POST] Error:', err);

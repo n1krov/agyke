@@ -6,6 +6,8 @@ import { getSession, clearSession } from '../../services/session';
 import { gastoCommandHandler } from '../commands/gasto';
 import { saldoCommandHandler } from '../commands/saldo';
 import { helpCommandHandler } from '../commands/help';
+import { fijosCommandHandler, handleFijosCallback } from '../commands/fijos';
+import { resumenCommandHandler } from '../commands/resumen';
 
 const CLASSIFICATION_LABELS: Record<ClassificationType, string> = {
   '50': '50/50 (Mitad y Mitad)',
@@ -37,10 +39,22 @@ export async function callbackQueryHandler(ctx: AgykeContext): Promise<void> {
       } else if (action === 'saldo') {
         console.log('[CallbackHandler] 📊 Ejecutando saldoCommandHandler desde botón');
         await saldoCommandHandler(ctx);
+      } else if (action === 'fijos') {
+        console.log('[CallbackHandler] 📅 Ejecutando fijosCommandHandler desde botón');
+        await fijosCommandHandler(ctx);
+      } else if (action === 'resumen') {
+        console.log('[CallbackHandler] 📈 Ejecutando resumenCommandHandler desde botón');
+        await resumenCommandHandler(ctx);
       } else if (action === 'help') {
         console.log('[CallbackHandler] 💡 Ejecutando helpCommandHandler desde botón');
         await helpCommandHandler(ctx);
       }
+      return;
+    }
+
+    // Caso A.2: Botones interactivos de gastos fijos (fijo:ask / fijo:pay / fijo:back)
+    if (data.startsWith('fijo:')) {
+      await handleFijosCallback(ctx, data);
       return;
     }
 

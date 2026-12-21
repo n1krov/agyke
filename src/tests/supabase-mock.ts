@@ -1,11 +1,22 @@
 import { supabase } from '../lib/supabase';
-import { User, Transaction, AgykeItem } from '../types/database';
+import type {
+  User,
+  Transaction,
+  AgykeItem,
+  FixedExpense,
+  FixedExpensePayment,
+  Tag,
+} from '../types/database';
 
 export interface InMemoryDb {
   users: User[];
   transactions: Transaction[];
   balances: Array<{ id: string; user_a_id: string; user_b_id: string; net_balance: number; updated_at: string }>;
   queue: AgykeItem[];
+  fixed_expenses: FixedExpense[];
+  fixed_expense_payments: FixedExpensePayment[];
+  tags: Tag[];
+  transaction_tags: Array<{ transaction_id: string; tag_id: string; created_at: string }>;
 }
 
 /**
@@ -21,7 +32,21 @@ export function setupInMemorySupabase(): {
     users: [],
     transactions: [],
     balances: [],
-    queue: []
+    queue: [],
+    fixed_expenses: [],
+    fixed_expense_payments: [],
+    tags: [],
+    transaction_tags: [],
+  };
+
+  const resolveTableKey = (table: string): keyof InMemoryDb => {
+    if (table === 'agyke_queue') return 'queue';
+    return table as keyof InMemoryDb;
+  };
+
+  const getCollection = (table: string): Array<Record<string, unknown>> => {
+    const key = resolveTableKey(table);
+    return (db[key] as unknown as Array<Record<string, unknown>>) || [];
   };
 
   const originalFrom = supabase.from.bind(supabase);
@@ -30,79 +55,126 @@ export function setupInMemorySupabase(): {
   (supabase as any).from = (table: string) => {
     return {
       select: (_cols?: string) => {
-        let filters: Array<(item: any) => boolean> = [];
-        let sortFn: ((a: any, b: any) => number) | null = null;
+        const filters: Array<(item: Record<string, unknown>) => boolean> = [];
+        let sortFn: ((a: Record<string, unknown>, b: Record<string, unknown>) => number) | null = null;
+        let maxLimit: number | null = null;
+
+        const runQuery = () => {
+          let result = getCollection(table).filter((item) => filters.every((f) => f(item)));
+          if (sortFn) result = [...result].sort(sortFn);
+          if (maxLimit !== null) result = result.slice(0, maxLimit);
+          return result;
+        };
 
         const queryBuilder = {
           eq: (field: string, val: unknown) => {
-            filters.push((item: any) => item[field] === val);
+            filters.push((item) => item[field] === val);
+            return queryBuilder;
+          },
+          in: (field: string, values: unknown[]) => {
+            filters.push((item) => values.includes(item[field]));
+            return queryBuilder;
+          },
+          gte: (field: string, val: string | number) => {
+            filters.push((item) => String(item[field] ?? '') >= String(val));
+            return queryBuilder;
+          },
+          lt: (field: string, val: string | number) => {
+            filters.push((item) => String(item[field] ?? '') < String(val));
+            return queryBuilder;
+          },
+          limit: (n: number) => {
+            maxLimit = n;
             return queryBuilder;
           },
           order: (field: string, opts?: { ascending?: boolean }) => {
             const asc = opts?.ascending !== false;
-            sortFn = (a: any, b: any) => {
-              if (a[field] < b[field]) return asc ? -1 : 1;
-              if (a[field] > b[field]) return asc ? 1 : -1;
+            sortFn = (a, b) => {
+              const av = a[field] as string | number;
+              const bv = b[field] as string | number;
+              if (av < bv) return asc ? -1 : 1;
+              if (av > bv) return asc ? 1 : -1;
               return 0;
             };
             return queryBuilder;
           },
           maybeSingle: async () => {
-            const collection = (db as any)[table === 'agyke_queue' ? 'queue' : table] || [];
-            let result = collection.filter((item: any) => filters.every(f => f(item)));
-            if (sortFn) result = result.sort(sortFn);
+            const result = runQuery();
             return { data: result[0] || null, error: null };
           },
           single: async () => {
-            const collection = (db as any)[table === 'agyke_queue' ? 'queue' : table] || [];
-            let result = collection.filter((item: any) => filters.every(f => f(item)));
-            if (sortFn) result = result.sort(sortFn);
+            const result = runQuery();
             if (result.length === 0) return { data: null, error: new Error('Row not found') };
             return { data: result[0], error: null };
           },
-          then: (resolve: any, reject: any) => {
-            const collection = (db as any)[table === 'agyke_queue' ? 'queue' : table] || [];
-            let result = collection.filter((item: any) => filters.every(f => f(item)));
-            if (sortFn) result = result.sort(sortFn);
-            return Promise.resolve({ data: result, error: null }).then(resolve, reject);
+          then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) => {
+            return Promise.resolve({ data: runQuery(), error: null }).then(resolve, reject);
           }
         };
 
         return queryBuilder;
       },
 
-      insert: (record: any) => {
-        const targetTable = table === 'agyke_queue' ? 'queue' : table;
+      insert: (record: Record<string, unknown>) => {
+        const collection = getCollection(table);
         const newRecord = {
           id: `id_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
           created_at: new Date().toISOString(),
           ...record
         };
-        (db as any)[targetTable].push(newRecord);
+        collection.push(newRecord);
 
         return {
           select: () => ({
             single: async () => ({ data: newRecord, error: null }),
             maybeSingle: async () => ({ data: newRecord, error: null })
           }),
-          then: (resolve: any, reject: any) => {
+          then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) => {
             return Promise.resolve({ data: [newRecord], error: null }).then(resolve, reject);
           }
         };
       },
 
-      update: (updates: any) => {
-        const targetTable = table === 'agyke_queue' ? 'queue' : table;
+      update: (updates: Record<string, unknown>) => {
         return {
           eq: (field: string, val: unknown) => {
-            const collection = (db as any)[targetTable];
+            const collection = getCollection(table);
             for (const item of collection) {
               if (item[field] === val) {
                 Object.assign(item, updates);
               }
             }
             return {
-              then: (resolve: any, reject: any) => {
+              then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) => {
+                return Promise.resolve({ error: null }).then(resolve, reject);
+              }
+            };
+          }
+        };
+      },
+
+      delete: () => {
+        const removeWhere = (predicate: (item: Record<string, unknown>) => boolean) => {
+          const collection = getCollection(table);
+          for (let i = collection.length - 1; i >= 0; i--) {
+            if (predicate(collection[i])) {
+              collection.splice(i, 1);
+            }
+          }
+        };
+        return {
+          eq: (field: string, val: unknown) => {
+            removeWhere((item) => item[field] === val);
+            return {
+              then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) => {
+                return Promise.resolve({ error: null }).then(resolve, reject);
+              }
+            };
+          },
+          in: (field: string, values: unknown[]) => {
+            removeWhere((item) => values.includes(item[field]));
+            return {
+              then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) => {
                 return Promise.resolve({ error: null }).then(resolve, reject);
               }
             };
@@ -119,6 +191,10 @@ export function setupInMemorySupabase(): {
       db.transactions.length = 0;
       db.balances.length = 0;
       db.queue.length = 0;
+      db.fixed_expenses.length = 0;
+      db.fixed_expense_payments.length = 0;
+      db.tags.length = 0;
+      db.transaction_tags.length = 0;
     },
     restore: () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

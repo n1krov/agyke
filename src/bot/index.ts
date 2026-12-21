@@ -5,6 +5,9 @@ import { authMiddleware } from './middlewares/auth';
 import { gastoCommandHandler } from './commands/gasto';
 import { helpCommandHandler } from './commands/help';
 import { saldoCommandHandler } from './commands/saldo';
+import { fijosCommandHandler } from './commands/fijos';
+import { resumenCommandHandler } from './commands/resumen';
+import { TELEGRAM_BOT_COMMANDS } from './commands/catalog';
 import { assistedFlowHandler } from './handlers/assisted';
 import { callbackQueryHandler } from './handlers/callback';
 import { clearSession } from '../services/session';
@@ -28,8 +31,14 @@ bot.command('gasto', (ctx) => gastoCommandHandler(ctx));
 // Comando /help y /ayuda
 bot.command(['help', 'ayuda'], helpCommandHandler);
 
-// Comando /saldo o /balance
-bot.command(['saldo', 'balance'], saldoCommandHandler);
+// Comando /ver_balance (alias: /saldo, /balance)
+bot.command(['ver_balance', 'saldo', 'balance'], saldoCommandHandler);
+
+// Comando /fijos [YYYY-MM]
+bot.command('fijos', (ctx) => fijosCommandHandler(ctx));
+
+// Comando /resumen [YYYY-MM]
+bot.command('resumen', (ctx) => resumenCommandHandler(ctx));
 
 // Comando /cancelar y /cancel
 bot.command(['cancelar', 'cancel'], async (ctx) => {
@@ -45,16 +54,15 @@ bot.command('start', async (ctx) => {
     const name = ctx.dbUser?.name || ctx.from?.first_name || 'Usuario';
     await ctx.reply(
       `👋 ¡Hola ${name}! Bienvenido a *Agyke* - Sistema de Control de Gastos Compartidos.\n\n` +
-      `Puedes registrar gastos de las siguientes formas:\n` +
-      `• *Escribiendo gasto:* \`gasto\` o \`/gasto\`\n` +
-      `• *Con monto:* \`gasto 1000 pollo\` o \`3344 carne\`\n` +
-      `• *Carga directa en una línea:* \`gasto 15000 Coto 50\` o \`3344 carne 50\`\n` +
-      `• *Carga asistida por IA:* Envía un audio o foto de comprobante y Gemini lo procesará.\n\n` +
-      `Comandos útiles:\n` +
-      `• \`/saldo\`: Ver el balance neto consolidado.\n` +
-      `• \`/help\`: Ver la guía completa de lo que podés hacer.\n` +
-      `• \`/cancelar\`: Cancelar cualquier registro en curso.\n\n` +
-      `🌐 *Dashboard:* Podés ver el resumen de gastos en agyke.vercel.app`,
+      `⚙️ *Comandos principales (usá \`/\`):*\n` +
+      `• \`/gasto\`: Registrar un gasto (paso a paso o \`/gasto 15000 Coto 50\`).\n` +
+      `• \`/ver_balance\`: Ver el saldo neto consolidado.\n` +
+      `• \`/fijos\`: Ver gastos fijos del mes y marcar pagos.\n` +
+      `• \`/resumen\`: Ver el resumen mensual de gastos.\n` +
+      `• \`/help\`: Ver la guía completa y ejemplos.\n\n` +
+      `🤖 *Consultas con IA:* Escribime cualquier pregunta en texto libre (ej: _"¿qué gastos fijos nos faltan pagar?"_) y Gemini consulta tus datos reales de Supabase.\n` +
+      `🎙️ *Multimodal:* También podés mandar un audio, foto de ticket o PDF para cargar un gasto.\n\n` +
+      `🌐 *Dashboard:* agyke.vercel.app`,
       { parse_mode: 'Markdown' }
     );
   } catch (error) {
@@ -79,6 +87,9 @@ export async function startBot() {
   console.log('🤖 Iniciando Bot de Agyke (Long Polling)...');
   bot.catch((err) => {
     console.error('❌ Error capturado en el Bot:', err);
+  });
+  await bot.api.setMyCommands(TELEGRAM_BOT_COMMANDS).catch((err) => {
+    console.warn('⚠️ No se pudo sincronizar el menú de comandos en Telegram:', err);
   });
   await bot.start();
 }

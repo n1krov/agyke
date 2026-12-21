@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { bot } from '../bot/index';
 import { setupBotInterceptor, createTextMessageUpdate, createCallbackQueryUpdate } from './telegram-mock';
 import { setupInMemorySupabase } from './supabase-mock';
-import { clearSession } from '../services/session';
+import { clearSession, getSession } from '../services/session';
+import { getCurrentMonthKey } from '../lib/ledger-period';
 
 describe('Pruebas de Integración y Simulación Headless (Tarea 7)', () => {
   const memorySupabase = setupInMemorySupabase();
@@ -98,11 +99,11 @@ describe('Pruebas de Integración y Simulación Headless (Tarea 7)', () => {
     assert.ok(lastMsg && lastMsg.includes('5.000'));
   });
 
-  it('Escenario 4.1: Mensaje de texto "ver saldo" en lenguaje natural responde directamente sin IA', async () => {
+  it('Escenario 4.1: Comando /ver_balance reporta el saldo consolidado oficial', async () => {
     const update = createTextMessageUpdate({
       userId: 1001,
       name: 'Lautaro',
-      text: 'ver saldo'
+      text: '/ver_balance'
     });
 
     await bot.handleUpdate(update);
@@ -111,6 +112,124 @@ describe('Pruebas de Integración y Simulación Headless (Tarea 7)', () => {
     assert.ok(lastMsg && lastMsg.includes('Estado de Saldos en Agyke'));
     assert.ok(lastMsg && lastMsg.includes('Cholo') && lastMsg.includes('Lautaro'));
     assert.ok(lastMsg && lastMsg.includes('5.000'));
+  });
+
+  it('Escenario 4.3: Texto libre "gasto 1000 pollo" y "3344 carne" NO cargan gastos ni abren wizard', async () => {
+    const prevKey = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    const txCountBefore = memorySupabase.db.transactions.length;
+
+    try {
+      await bot.handleUpdate(createTextMessageUpdate({
+        userId: 1001,
+        name: 'Lautaro',
+        text: 'gasto 1000 pollo'
+      }));
+      assert.equal(memorySupabase.db.transactions.length, txCountBefore);
+      assert.equal(getSession(1001), undefined);
+      const firstReply = interceptor.getLastMessage();
+      assert.ok(firstReply && !firstReply.includes('Gasto registrado'));
+
+      await bot.handleUpdate(createTextMessageUpdate({
+        userId: 1001,
+        name: 'Lautaro',
+        text: '3344 carne'
+      }));
+      assert.equal(memorySupabase.db.transactions.length, txCountBefore);
+      assert.equal(getSession(1001), undefined);
+      const secondReply = interceptor.getLastMessage();
+      assert.ok(secondReply && !secondReply.includes('Gasto registrado'));
+    } finally {
+      if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
+    }
+  });
+
+  it('Escenario 4.4: Comando desconocido /desconocido responde indicando /help sin tocar BD', async () => {
+    const txCountBefore = memorySupabase.db.transactions.length;
+    await bot.handleUpdate(createTextMessageUpdate({
+      userId: 1001,
+      name: 'Lautaro',
+      text: '/desconocido'
+    }));
+
+    const lastMsg = interceptor.getLastMessage();
+    assert.ok(lastMsg && lastMsg.includes('Comando no reconocido'));
+    assert.ok(lastMsg && lastMsg.includes('/help'));
+    assert.equal(memorySupabase.db.transactions.length, txCountBefore);
+  });
+
+  it('Escenario 4.5: /fijos interactivo lista, confirma pago 50/50 y bloquea doble pago', async () => {
+    const monthKey = getCurrentMonthKey();
+    const fixedId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    memorySupabase.db.fixed_expenses.push({
+      id: fixedId,
+      name: 'Alquiler Test',
+      amount: 100000,
+      due_day: 10,
+      category: 'Vivienda',
+      default_payer_id: memorySupabase.db.users[0].id,
+      notes: null,
+      is_active: true,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    });
+
+    // 1. Listar /fijos
+    await bot.handleUpdate(createTextMessageUpdate({
+      userId: 1001,
+      name: 'Lautaro',
+      text: '/fijos'
+    }));
+    let lastMsg = interceptor.getLastMessage();
+    assert.ok(lastMsg && lastMsg.includes('Gastos Fijos'));
+    assert.ok(lastMsg && lastMsg.includes('Alquiler Test'));
+
+    // 2. Pulsar botón pendiente -> opciones de pago
+    const askData = `fijo:ask:${fixedId}:${monthKey}`;
+    assert.ok(Buffer.byteLength(askData, 'utf8') <= 64);
+    await bot.handleUpdate(createCallbackQueryUpdate({
+      userId: 1001,
+      name: 'Lautaro',
+      data: askData
+    }));
+    lastMsg = interceptor.getLastMessage();
+    assert.ok(lastMsg && lastMsg.includes('Registrar Pago de Gasto Fijo'));
+
+    // 3. Pagar 50/50 (+50.000 a favor de user A -> balance sube de 5.000 a 55.000)
+    const payData = `fijo:pay:${fixedId}:${monthKey}:h`;
+    assert.ok(Buffer.byteLength(payData, 'utf8') <= 64);
+    await bot.handleUpdate(createCallbackQueryUpdate({
+      userId: 1001,
+      name: 'Lautaro',
+      data: payData
+    }));
+    lastMsg = interceptor.getLastMessage();
+    assert.ok(lastMsg && lastMsg.includes('Gasto fijo pagado'));
+    assert.equal(memorySupabase.db.fixed_expense_payments.length, 1);
+    assert.equal(Number(memorySupabase.db.balances[0].net_balance), 55000);
+
+    // 4. Intentar pagar de nuevo el mismo mes -> bloqueado sin duplicar
+    await bot.handleUpdate(createCallbackQueryUpdate({
+      userId: 1001,
+      name: 'Lautaro',
+      data: payData
+    }));
+    lastMsg = interceptor.getLastMessage();
+    assert.ok(lastMsg && lastMsg.includes('ya está marcado como pagado'));
+    assert.equal(memorySupabase.db.fixed_expense_payments.length, 1);
+  });
+
+  it('Escenario 4.6: /resumen devuelve el resumen mensual con totales reales', async () => {
+    await bot.handleUpdate(createTextMessageUpdate({
+      userId: 1001,
+      name: 'Lautaro',
+      text: '/resumen'
+    }));
+
+    const lastMsg = interceptor.getLastMessage();
+    assert.ok(lastMsg && lastMsg.includes('Resumen Mensual'));
+    assert.ok(lastMsg && lastMsg.includes('Total gastado'));
+    assert.ok(lastMsg && lastMsg.includes('Balance:'));
   });
 
   it('Escenario 4.2: Callback Query action:saldo responde con el saldo correctamente', async () => {

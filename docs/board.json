@@ -1,14 +1,14 @@
 {
   "version": "1.0.0",
   "project": "Agyke",
-  "last_updated": "2026-12-04T15:20:00-03:00",
-  "active_sprint": "Fase 20 - Analítica por Etiquetas en /analytics (Tabs General / Por Etiquetas, Ranking MoM, Cobertura y Detector de Gastos Hormiga) (UI-92 a UI-96)",
+  "last_updated": "2026-12-21T13:45:00-03:00",
+  "active_sprint": "Fase 21 - Bot Command-First, /fijos Interactivo, /resumen y Asistente Gemini con Function Calling sobre Supabase (BOT-01 a BOT-05)",
   "summary": {
-    "total": 128,
-    "done": 122,
+    "total": 131,
+    "done": 127,
     "in_progress": 0,
     "pending": 0,
-    "backlog": 6
+    "backlog": 4
   },
   "tasks": [
     {
@@ -2066,41 +2066,113 @@
     },
     {
       "id": "BOT-01",
-      "title": "Comando /fijos en Telegram para Consulta de Gastos Fijos y Vencimientos",
+      "title": "Comando /fijos Interactivo en Telegram para Consulta y Pago de Gastos Fijos",
       "domain": "bot",
-      "status": "backlog",
-      "priority": "p3",
-      "spec_reference": "docs/ui/SPEC_FIXED_EXPENSES_MODULE.md#8-backlog-futuro-integración-con-telegram-pospuesto",
-      "dependencies": ["UI-81"],
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md#4-fijos-interactivo-srcbotcommandsfijosts--srcservicesfixed-expenses-dbts",
+      "dependencies": ["UI-81", "BOT-03"],
       "acceptance_criteria": [
-        "Implementar comando /fijos en src/bot/commands/ consultando fixed_expenses y fixed_expense_payments del mes actual",
-        "Responder en Telegram con resumen estructurado de pagados, pendientes, vencidos y monto restante",
-        "Agregar tests de simulación headless en src/tests/integration.test.ts"
+        "Implementar servicio src/services/fixed-expenses-db.ts con fetchMonthlyFixedExpensesSnapshot y recordFixedExpensePaymentFromBot con rollback defensivo y prevención de doble pago",
+        "Implementar comando /fijos [YYYY-MM] en src/bot/commands/fijos.ts con resumen de pagados/pendientes/vencidos y botones inline de pago (settled, 50/50, 100%) respetando 64 bytes",
+        "Conectar callbacks fijo:ask, fijo:pay y fijo:back en src/bot/handlers/callback.ts"
       ],
       "files_to_touch": [
+        "src/services/fixed-expenses-db.ts",
         "src/bot/commands/fijos.ts",
-        "src/bot/index.ts",
-        "src/tests/integration.test.ts"
+        "src/bot/handlers/callback.ts",
+        "src/bot/index.ts"
       ],
-      "completed_at": null
+      "completed_at": "2026-12-21T13:45:00-03:00"
     },
     {
       "id": "BOT-02",
-      "title": "Consultas Conversacionales con Gemini y Alertas de Vencimientos en Telegram",
+      "title": "Asistente Gemini con Function Calling de Solo Lectura sobre Supabase",
       "domain": "bot",
-      "status": "backlog",
-      "priority": "p3",
-      "spec_reference": "docs/ui/SPEC_FIXED_EXPENSES_MODULE.md#8-backlog-futuro-integración-con-telegram-pospuesto",
-      "dependencies": ["BOT-01"],
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md#6-asistente-gemini-con-function-calling-srcservicesbot-assistantts--srcservicesbot-data-toolsts",
+      "dependencies": ["BOT-01", "BOT-03"],
       "acceptance_criteria": [
-        "Permitir consultas en lenguaje natural vía Gemini sobre próximos vencimientos o estado de pagos fijos",
-        "Diseñar mecanismo de recordatorios programados de gastos fijos próximos a vencer"
+        "Implementar 5 tools de solo lectura en src/services/bot-data-tools.ts (get_balance, get_fixed_expenses, get_monthly_summary, search_transactions, get_recent_transactions)",
+        "Implementar orquestador stateless src/services/bot-assistant.ts con @google/generative-ai Function Calling, MAX_TOOL_ROUNDS=3, timeout y fallback limpio",
+        "Derivar texto libre (sin / y sin sesión de wizard) directo a askFinancialAssistant en src/bot/handlers/assisted.ts"
       ],
       "files_to_touch": [
-        "src/bot/handlers/assisted.ts",
-        "src/services/gemini.ts"
+        "src/services/bot-data-tools.ts",
+        "src/services/bot-assistant.ts",
+        "src/bot/handlers/assisted.ts"
       ],
-      "completed_at": null
+      "completed_at": "2026-12-21T13:45:00-03:00"
+    },
+    {
+      "id": "BOT-03",
+      "title": "Especificación SDD de Bot Command-First y Asistente Gemini",
+      "domain": "bot",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md",
+      "dependencies": ["UI-96"],
+      "acceptance_criteria": [
+        "Documentar separación estricta entre comandos / y consultas en lenguaje natural con Gemini",
+        "Documentar catálogo de comandos, contrato callback_data de /fijos (<= 64 bytes) y 5 tools de solo lectura",
+        "Actualizar docs/board.json con Fase 21 (BOT-01 a BOT-05)"
+      ],
+      "files_to_touch": [
+        "docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md",
+        "docs/board.json"
+      ],
+      "completed_at": "2026-12-21T13:35:00-03:00"
+    },
+    {
+      "id": "BOT-04",
+      "title": "Comandos Command-First (/ver_balance, /resumen, Menú / Nativo y Limpieza)",
+      "domain": "bot",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md#3-catálogo-oficial-de-comandos-telegram_bot_commands",
+      "dependencies": ["BOT-03"],
+      "acceptance_criteria": [
+        "Crear src/bot/commands/catalog.ts con TELEGRAM_BOT_COMMANDS y helpers replySafeMarkdown/editSafeMarkdown",
+        "Crear src/bot/commands/resumen.ts reutilizando toolGetMonthlySummary",
+        "Registrar /ver_balance (con alias /saldo, /balance), /fijos, /resumen y setMyCommands en bot/index.ts, scripts/set-webhook.ts y setup-webhook/route.ts",
+        "Eliminar atajos implícitos de texto plano en assisted.ts y actualizar /start y /help"
+      ],
+      "files_to_touch": [
+        "src/bot/commands/catalog.ts",
+        "src/bot/commands/resumen.ts",
+        "src/bot/commands/help.ts",
+        "src/bot/index.ts",
+        "src/bot/handlers/assisted.ts",
+        "scripts/set-webhook.ts",
+        "web/src/app/api/telegram/setup-webhook/route.ts"
+      ],
+      "completed_at": "2026-12-21T13:45:00-03:00"
+    },
+    {
+      "id": "BOT-05",
+      "title": "Suite de Tests Headless de Asistente Gemini, /fijos y Cierre SDD",
+      "domain": "devops",
+      "status": "done",
+      "priority": "p1",
+      "spec_reference": "docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md#8-plan-de-pruebas-y-cierre-sdd",
+      "dependencies": ["BOT-01", "BOT-02", "BOT-04"],
+      "acceptance_criteria": [
+        "Extender src/tests/supabase-mock.ts y scripts/ts-loader.js para soportar tablas fijos/tags, deletes y mocks de Gemini Function Calling",
+        "Crear src/tests/bot-assistant.test.ts cubriendo tools, loop Function Calling, MAX_TOOL_ROUNDS, fallbacks y pago de fijos",
+        "Ampliar src/tests/integration.test.ts con /ver_balance, texto libre sin atajos, /desconocido, /fijos interactivo y /resumen",
+        "Cerrar docs/board.json, docs/STATUS.md (ADR-039) y docs/TASKS.md"
+      ],
+      "files_to_touch": [
+        "src/tests/supabase-mock.ts",
+        "scripts/ts-loader.js",
+        "src/tests/bot-assistant.test.ts",
+        "src/tests/integration.test.ts",
+        "docs/STATUS.md",
+        "docs/TASKS.md",
+        "docs/board.json"
+      ],
+      "completed_at": "2026-12-21T13:45:00-03:00"
     },
     {
       "id": "MULTI-01",

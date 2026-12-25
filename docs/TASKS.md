@@ -66,3 +66,4 @@
 - [x] Registrar `/ver_balance`, `/fijos`, `/resumen` y `setMyCommands` en `src/bot/index.ts`, `scripts/set-webhook.ts` y `web/src/app/api/telegram/setup-webhook/route.ts`.
 - [x] Limpiar atajos implícitos de texto plano en `src/bot/handlers/assisted.ts` derivando texto libre a Gemini y manteniendo intacto el flujo multimodal.
 - [x] Extender `src/tests/supabase-mock.ts`, `scripts/ts-loader.js`, crear `src/tests/bot-assistant.test.ts` y ampliar `src/tests/integration.test.ts`.
+- [x] `BOT-06`: Subir timeout de `webhookCallback` en `grammY` a `55s` (`src/bot/webhook-config.ts`, `web/src/app/api/telegram/webhook/route.ts`), reutilizar instancia a nivel de módulo, agregar `AbortSignal.timeout(15_000)` en `downloadTelegramFile` (`src/bot/handlers/assisted.ts`) y cubrir con `src/tests/webhook-config.test.ts`.

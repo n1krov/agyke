@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
   "project": "Agyke",
-  "last_updated": "2026-12-21T13:45:00-03:00",
-  "active_sprint": "Fase 21 - Bot Command-First, /fijos Interactivo, /resumen y Asistente Gemini con Function Calling sobre Supabase (BOT-01 a BOT-05)",
+  "last_updated": "2026-12-25T18:50:00-03:00",
+  "active_sprint": "Fase 21 - Bot Command-First, /fijos Interactivo, /resumen, Asistente Gemini y Resiliencia de Webhook (BOT-01 a BOT-06)",
   "summary": {
-    "total": 131,
-    "done": 127,
+    "total": 132,
+    "done": 128,
     "in_progress": 0,
     "pending": 0,
     "backlog": 4
@@ -2372,6 +2372,29 @@
       ],
       "files_to_touch": ["src/bot/handlers/callback.ts", "src/tests/integration.test.ts"],
       "completed_at": "2026-10-03T18:20:00Z"
+    },
+    {
+      "id": "BOT-06",
+      "title": "Aumentar Timeout de Webhook grammY a 55s y Blindar Descarga de Archivos",
+      "domain": "bot",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ARCHITECTURE_PROD.md#3-estrategia-de-timeouts-y-resiliencia-en-vercel",
+      "dependencies": ["CORE-09", "BOT-05"],
+      "acceptance_criteria": [
+        "Configurar webhookCallback con timeoutMilliseconds: 55_000 y onTimeout: 'throw' dejando 5s de margen bajo maxDuration = 60",
+        "Instanciar webhookCallback una sola vez a nivel de módulo en web/src/app/api/telegram/webhook/route.ts",
+        "Proteger las llamadas fetch de downloadTelegramFile en src/bot/handlers/assisted.ts con AbortSignal.timeout(15_000)",
+        "Validar configuración y comportamiento mediante tests unitarios en src/tests/webhook-config.test.ts"
+      ],
+      "files_to_touch": [
+        "src/bot/webhook-config.ts",
+        "web/src/app/api/telegram/webhook/route.ts",
+        "src/bot/handlers/assisted.ts",
+        "src/tests/webhook-config.test.ts",
+        "docs/ARCHITECTURE_PROD.md"
+      ],
+      "completed_at": "2026-12-25T21:50:00Z"
     }
   ]
 }

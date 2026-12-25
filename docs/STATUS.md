@@ -5,10 +5,10 @@
 ---
 
 ## 1. Identificación y Estado de Git
-* **Fecha de corte:** 21 de Diciembre de 2026.
-* **Rama Activa:** `dev` (implementación local de Fase 21 sobre `dev`).
-* **Rama Base:** `dev` (`origin/dev`, `1bbe7a7`) | **Rama de Producción:** `origin/master` (`ac8e5e4` — Fase 15 y Multimodal desplegados).
-* **Último Estado:** Implementación completa de Fase 21 (`BOT-01` a `BOT-05`: Bot Command-First con menú nativo `/`, `/ver_balance`, `/fijos` interactivo con botones de pago, `/resumen`, eliminación de atajos implícitos de texto plano y Asistente Gemini con Function Calling de solo lectura sobre Supabase). 83/83 tests unitarios/asistente en verde con `node --experimental-strip-types`, sintaxis verificada y tablero `npm run board` en 127/131.
+* **Fecha de corte:** 25 de Diciembre de 2026.
+* **Rama Activa:** `dev` (`0614680` + cambios locales de `BOT-06`).
+* **Rama Base:** `dev` (`origin/dev`, `0614680`) | **Rama de Producción:** `origin/master` (`6549725`).
+* **Último Estado:** Implementación completa de `BOT-06` (ADR-040: timeout de webhook `grammY` subido de `10s` a `55s` alineado con `maxDuration = 60`, `webhookCallback` reutilizado a nivel de módulo y `AbortSignal.timeout(15_000)` en `downloadTelegramFile`), 135/135 tests en verde, `typecheck`, `lint` y `build` OK, tablero `npm run board` en 128/132.
 
 ---
 
@@ -21,10 +21,10 @@
 | **Gestor de Sesiones (`session.ts`)** |  Listo | 4 tests unitarios | Manejo de borradores conversacionales paso a paso por usuario. |
 | **Bot Handlers (`src/bot/`)** |  Listo | 10 tests asistente + integración | Command-First (`/gasto`, `/ver_balance`, `/fijos`, `/resumen`, `/cancelar`, `/help`), callbacks `fijo:*`, multimodal intacto y texto libre -> Gemini solo lectura. |
 | **Asistente Gemini (`bot-assistant.ts`)** |  Listo | 10 tests unitarios | Function Calling con 5 tools de solo lectura sobre Supabase, `MAX_TOOL_ROUNDS=3`, timeout y fallback limpio. |
-| **Serverless Webhook (`web/.../webhook`)** |  Listo | Compila en Next.js | Desacoplado de `bot.start()`, compatible con Vercel Serverless. `setMyCommands` en `setup-webhook` y `set-webhook.ts`. |
+| **Serverless Webhook (`web/.../webhook`)** |  Listo | 6 tests unitarios (`BOT-06`) | `webhookCallback` a nivel de módulo con `timeoutMilliseconds: 55_000` (`maxDuration = 60`), `AbortSignal.timeout(15_000)` en descargas y `setMyCommands` en `setup-webhook` y `set-webhook.ts`. |
 | **Dashboard Frontend (`web/.../page.tsx`)** |  Listo | 0 errores ESLint | Tablas de transacciones, filtros, métricas de balance y gráficos Recharts. |
 | **Autenticación Ligera PIN (`/login`)** |  Listo | 5 tests unitarios | Tokens HMAC-SHA256, cookies httpOnly y middleware Next.js. |
-| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 127/131 tareas completadas (0 pendientes activas, 4 en backlog), verificado con `npm run board`. |
+| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 128/132 tareas completadas (0 pendientes activas, 4 en backlog), verificado con `npm run board`. |
 | **Clasificador de Gastos (`/settings`)** |  Listo | 9 tests unitarios | Mazo de tarjetas apiladas para etiquetar gastos pendientes, filtro por mes o Todos, modal de alta rápida de etiqueta e indicador `"X sin clasificar"` en Libro de Movimientos. |
 | **Analítica por Etiquetas (`/analytics`)** |  Listo | 5 tests unitarios | Pestañas `General` / `Por Etiquetas`, filtro `Todos / 50/50 / Usuario`, cobertura, Ranking + MoM + Sin Clasificar y Detector de Gastos Hormiga. |
 | **Gastos Fijos (`/fijos`)** |  Listo | 7 tests unitarios | ABM web completo, vencimientos mensuales, `Pagado` (sin deuda) vs `Con diferencia` (sin doble conteo) y reversión. |
@@ -111,6 +111,10 @@
   2. **`/fijos` Interactivo y Servicio Compartido (`src/services/fixed-expenses-db.ts` + `src/bot/commands/fijos.ts`):** Consulta mensual de gastos fijos y vencimientos reutilizando `buildMonthlyFixedExpenseItems` y `summarizeMonthlyFixedExpenses`. Botones inline de pago (`fijo:ask`, `fijo:pay` con `:s`/`:h`/`:f`, `fijo:back`, todos <= 55 bytes) reutilizando `buildFixedExpensePaymentTransactions` y `updateBalance()` con prevención de doble pago y rollback defensivo.
   3. **Asistente Gemini Solo Lectura (`src/services/bot-data-tools.ts` + `src/services/bot-assistant.ts`):** 5 tools de solo lectura (`get_balance`, `get_fixed_expenses`, `get_monthly_summary`, `search_transactions`, `get_recent_transactions`) consumidas vía Function Calling (`FunctionCallingMode.AUTO`), `MAX_TOOL_ROUNDS = 3`, cadena de modelos `getCandidateModels()`, timeout `withAbortTimeout` y fallback limpio sin alucinar cifras.
   4. **`/resumen` y Formato Seguro:** Comando `/resumen [YYYY-MM]` reutilizando `toolGetMonthlySummary()` y helpers `replySafeMarkdown`/`editSafeMarkdown` en `src/bot/commands/catalog.ts`.
+* **ADR-040 (Aumento de Timeout de Webhook `grammY` a 55s y Blindaje de Descarga de Archivos — `BOT-06`):** Tras diagnosticar en vivo que el timeout por defecto de `10_000 ms` en `webhookCallback(bot, 'std/http')` cortaba prematuramente pedidos en *cold start* + Supabase + Gemini pese a tener `maxDuration = 60` en Vercel:
+  1. **Configuración Centralizada (`src/bot/webhook-config.ts`):** Constantes `WEBHOOK_MAX_DURATION_SECONDS = 60`, `WEBHOOK_TIMEOUT_MS = 55_000` (5 s de margen antes del corte de Vercel) y `TELEGRAM_FILE_DOWNLOAD_TIMEOUT_MS = 15_000`, junto con `createTelegramWebhookOptions()`.
+  2. **Reutilización y Logs en Webhook (`web/src/app/api/telegram/webhook/route.ts`):** `webhookCallback(bot, 'std/http', createTelegramWebhookOptions())` instanciado una sola vez a nivel de módulo, manteniendo `export const maxDuration = 60` literal, y logging estructurado del tiempo transcurrido (`elapsedMs`) en errores/timeouts.
+  3. **Descarga Resiliente (`src/bot/handlers/assisted.ts`):** Timeout explícito `AbortSignal.timeout(15_000)` en ambos `fetch` de `downloadTelegramFile` (`getFile` y descarga binaria), validado junto a la integración con `grammY` en `src/tests/webhook-config.test.ts`.
 
 ---
 
@@ -147,6 +151,7 @@
 - [x] Especificación e Implementación Completa de Fase 19 (`UI-87` a `UI-91` - ADR-037): Motor puro `src/services/expense-classifier.ts` + 9 tests unitarios (`src/tests/expense-classifier.test.ts`), endpoint `GET /api/transactions/untagged`, mazo de tarjetas apiladas (`ExpenseClassifierDeck.tsx`) + modal de creación rápida (`CreateTagModal.tsx`) en `/settings` con filtro mensual/`Todos`, e indicador condicional `"X sin clasificar"` en `TransactionsTable.tsx`.
 - [x] Especificación e Implementación Completa de Fase 20 (`UI-92` a `UI-96` - ADR-038): Motor puro `src/services/tag-analytics.ts` + 5 tests unitarios (`src/tests/tag-analytics.test.ts`), `tagAnalyticsSource` en `GET /api/analytics`, componente `TagAnalyticsTab.tsx` (alcance `Todos / 50/50 / Usuario`, cobertura, Ranking + MoM + Sin Clasificar y Detector de Gastos Hormiga) y pestañas `General` / `Por Etiquetas` en `/analytics`.
 - [x] Especificación e Implementación Completa de Fase 21 (`BOT-01` a `BOT-05` - ADR-039): Spec `docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md`, `fixed-expenses-db.ts`, `bot-data-tools.ts`, `bot-assistant.ts` (Function Calling solo lectura), catálogo/menú nativo `/` (`catalog.ts`), comandos `/ver_balance`, `/fijos` interactivo con botones inline y `/resumen`, limpieza de `assisted.ts`, sincronización `setMyCommands` en `set-webhook.ts` / `setup-webhook/route.ts` y tests en `bot-assistant.test.ts` + `integration.test.ts`.
+- [x] Resiliencia de Webhook Serverless (`BOT-06` - ADR-040): `src/bot/webhook-config.ts`, timeout `grammY` subido de `10s` a `55s` (`maxDuration = 60`), `webhookCallback` a nivel de módulo en `web/src/app/api/telegram/webhook/route.ts`, `AbortSignal.timeout(15_000)` en `downloadTelegramFile` (`src/bot/handlers/assisted.ts`) y 6 tests en `src/tests/webhook-config.test.ts`.
 
 ### Pendientes del Roadmap
 - [ ] Backlog Arquitectural pospuesto (`UI-21` a `UI-24`: Gran Dashboard Fullscreen / Kiosk Mode).

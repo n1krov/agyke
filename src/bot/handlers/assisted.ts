@@ -10,13 +10,16 @@ import { getSession, setSession, clearSession } from '../../services/session';
 import { getClassificationKeyboard, VALID_CLASSIFICATIONS } from '../commands/gasto';
 import { calculateDebtImpact, updateBalance } from '../../services/balance';
 import { askFinancialAssistant } from '../../services/bot-assistant';
+import { TELEGRAM_FILE_DOWNLOAD_TIMEOUT_MS } from '../webhook-config';
 import { replySafeMarkdown } from '../commands/catalog';
 
 async function downloadTelegramFile(fileId: string): Promise<{ buffer: Buffer; filePath: string }> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) throw new Error('TELEGRAM_BOT_TOKEN no está configurado.');
 
-  const resFile = await fetch(`https://api.telegram.org/bot${token}/getFile?file_id=${fileId}`);
+  const resFile = await fetch(`https://api.telegram.org/bot${token}/getFile?file_id=${fileId}`, {
+    signal: AbortSignal.timeout(TELEGRAM_FILE_DOWNLOAD_TIMEOUT_MS),
+  });
   const jsonFile = (await resFile.json()) as { ok: boolean; result?: { file_path?: string } };
 
   if (!jsonFile.ok || !jsonFile.result?.file_path) {
@@ -26,7 +29,9 @@ async function downloadTelegramFile(fileId: string): Promise<{ buffer: Buffer; f
   const filePath = jsonFile.result.file_path;
   const downloadUrl = `https://api.telegram.org/file/bot${token}/${filePath}`;
 
-  const resDownload = await fetch(downloadUrl);
+  const resDownload = await fetch(downloadUrl, {
+    signal: AbortSignal.timeout(TELEGRAM_FILE_DOWNLOAD_TIMEOUT_MS),
+  });
   const arrayBuffer = await resDownload.arrayBuffer();
   return {
     buffer: Buffer.from(arrayBuffer),

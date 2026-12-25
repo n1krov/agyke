@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --canvas: #F9F9FB;
@@ -36,6 +37,15 @@
   --plan-inv: #2563EB;
   --plan-inv-soft: #EFF6FF;
   --plan-inv-border: #BFDBFE;
+
+  /* Login Kinetic Atelier - Light */
+  --login-grid-dot: rgba(15, 23, 42, 0.11);
+  --login-aura-primary: rgba(37, 99, 235, 0.11);
+  --login-aura-secondary: rgba(16, 185, 129, 0.10);
+  --login-aura-error: rgba(225, 29, 72, 0.13);
+  --login-spotlight: rgba(15, 23, 42, 0.045);
+  --login-card-shadow: 0 24px 60px -24px rgba(15, 23, 42, 0.16), 0 4px 16px -4px rgba(15, 23, 42, 0.06);
+  --login-beam-color: rgba(37, 99, 235, 0.45);
 }
 
 .dark {
@@ -74,6 +84,15 @@
   --plan-inv: #60A5FA;
   --plan-inv-soft: rgba(59, 130, 246, 0.12);
   --plan-inv-border: rgba(96, 165, 250, 0.28);
+
+  /* Login Kinetic Atelier - Dark */
+  --login-grid-dot: rgba(248, 250, 252, 0.09);
+  --login-aura-primary: rgba(96, 165, 250, 0.14);
+  --login-aura-secondary: rgba(52, 211, 153, 0.11);
+  --login-aura-error: rgba(248, 113, 113, 0.16);
+  --login-spotlight: rgba(248, 250, 252, 0.065);
+  --login-card-shadow: 0 30px 70px -24px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+  --login-beam-color: rgba(96, 165, 250, 0.65);
 }
 
 @layer base {
@@ -154,12 +173,273 @@
 /* Micro-interaction: Error Shake (Login PIN) */
 @keyframes shake-x {
   0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-5px); }
-  40%, 80% { transform: translateX(5px); }
+  18%, 54% { transform: translateX(-6px); }
+  36%, 72% { transform: translateX(6px); }
+  88% { transform: translateX(-2px); }
 }
 
 .animate-shake {
-  animation: shake-x 0.35s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  animation: shake-x 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* =========================================================================
+   Login - Kinetic Financial Atelier (60 FPS GPU CSS)
+   ========================================================================= */
+
+@keyframes login-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes login-drift-a {
+  0%, 100% {
+    transform: translate3d(-6%, -4%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(6%, 5%, 0) scale(1.08);
+  }
+}
+
+@keyframes login-drift-b {
+  0%, 100% {
+    transform: translate3d(5%, 6%, 0) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-7%, -5%, 0) scale(0.96);
+  }
+}
+
+@keyframes login-beam-sweep {
+  0% {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(220%);
+    opacity: 0;
+  }
+}
+
+@keyframes login-scale-sway {
+  0%, 100% {
+    transform: rotate(-2.4deg);
+  }
+  50% {
+    transform: rotate(2.4deg);
+  }
+}
+
+@keyframes login-orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes login-unlock-ripple {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+@keyframes login-dot-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  65% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes login-error-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes login-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+@keyframes login-status-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.45;
+  }
+}
+
+.login-dot-grid {
+  background-image: radial-gradient(var(--login-grid-dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse 68% 60% at 50% 46%, #000 18%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 68% 60% at 50% 46%, #000 18%, transparent 100%);
+}
+
+.login-aura-a {
+  background: radial-gradient(circle, var(--login-aura-primary) 0%, transparent 68%);
+  animation: login-drift-a 16s ease-in-out infinite;
+  will-change: transform;
+}
+
+.login-aura-b {
+  background: radial-gradient(circle, var(--login-aura-secondary) 0%, transparent 68%);
+  animation: login-drift-b 20s ease-in-out infinite;
+  will-change: transform;
+}
+
+.login-aura-error {
+  background: radial-gradient(circle, var(--login-aura-error) 0%, transparent 68%);
+}
+
+.login-card-surface {
+  background-color: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--login-card-shadow);
+  background-image: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 18%),
+    var(--login-spotlight),
+    transparent 55%
+  );
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+
+.login-beam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.login-beam::after {
+  content: '';
+  display: block;
+  width: 46%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--login-beam-color), transparent);
+  animation: login-beam-sweep 6.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.login-enter {
+  animation: login-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.login-enter-1 {
+  animation: login-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+}
+
+.login-enter-2 {
+  animation: login-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+}
+
+.login-enter-3 {
+  animation: login-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) 210ms both;
+}
+
+.login-enter-4 {
+  animation: login-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) 280ms both;
+}
+
+.login-scale-sway {
+  transform-origin: 12px 6px;
+  animation: login-scale-sway 4.8s ease-in-out infinite;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.login-scale-level {
+  transform-origin: 12px 6px;
+  transform: rotate(0deg);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.login-orbit-ring {
+  animation: login-orbit-spin 0.9s linear infinite;
+}
+
+.login-unlock-ripple {
+  animation: login-unlock-ripple 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.login-dot-pop {
+  animation: login-dot-pop 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.login-error-in {
+  animation: login-error-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.login-status-pulse {
+  animation: login-status-pulse 2.4s ease-in-out infinite;
+}
+
+.login-btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.login-btn-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.22),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.dark .login-btn-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(15, 23, 42, 0.16),
+    transparent
+  );
+}
+
+.login-btn-shimmer:not(:disabled):hover::after {
+  animation: login-shimmer 0.85s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* =========================================================================
@@ -325,6 +605,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-shake,
+  .login-aura-a,
+  .login-aura-b,
+  .login-beam::after,
+  .login-enter,
+  .login-enter-1,
+  .login-enter-2,
+  .login-enter-3,
+  .login-enter-4,
+  .login-scale-sway,
+  .login-orbit-ring,
+  .login-unlock-ripple,
+  .login-dot-pop,
+  .login-error-in,
+  .login-status-pulse,
+  .login-btn-shimmer::after,
   .plan-enter,
   .plan-enter-delay-1,
   .plan-enter-delay-2,
@@ -336,6 +632,8 @@
     animation: none !important;
   }
 
+  .login-card-surface,
+  .login-scale-level,
   .plan-accordion,
   .plan-slider::-webkit-slider-thumb,
   .plan-slider::-moz-range-thumb {

@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
   "project": "Agyke",
-  "last_updated": "2026-12-25T19:00:00-03:00",
-  "active_sprint": "Fase 21 - Bot Command-First, Resiliencia, Formato Seguro y Accesos Rápidos (BOT-01 a BOT-09)",
+  "last_updated": "2026-12-25T19:10:00-03:00",
+  "active_sprint": "Fase 22 - Rediseño Kinetic Financial Atelier en /login y Fix Tailwind v4 dark: (UI-97 a UI-98)",
   "summary": {
-    "total": 135,
-    "done": 131,
+    "total": 137,
+    "done": 133,
     "in_progress": 0,
     "pending": 0,
     "backlog": 4
@@ -2464,6 +2464,46 @@
         "src/tests/integration.test.ts"
       ],
       "completed_at": "2026-12-25T21:55:00Z"
+    },
+    {
+      "id": "UI-97",
+      "title": "Especificación, Helpers Puros y Tests del Nuevo Login",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_LOGIN_KINETIC_REDESIGN.md",
+      "dependencies": ["AUTH-05"],
+      "acceptance_criteria": [
+        "Crear docs/ui/SPEC_LOGIN_KINETIC_REDESIGN.md documentando bugs y animaciones",
+        "Implementar validateLoginPinInput y getPinIndicatorState en src/lib/login-ui.ts",
+        "Cubrir validación alfanumérica, slots y overflow en src/tests/login-ui.test.ts"
+      ],
+      "files_to_touch": [
+        "docs/ui/SPEC_LOGIN_KINETIC_REDESIGN.md",
+        "src/lib/login-ui.ts",
+        "src/tests/login-ui.test.ts"
+      ],
+      "completed_at": "2026-12-25T22:10:00Z"
+    },
+    {
+      "id": "UI-98",
+      "title": "Fix @custom-variant dark y Rediseño Animado de /login",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_LOGIN_KINETIC_REDESIGN.md",
+      "dependencies": ["UI-97"],
+      "acceptance_criteria": [
+        "Agregar @custom-variant dark (&:where(.dark, .dark *)); en web/src/app/globals.css",
+        "Incorporar animaciones GPU (.login-dot-grid, auras, balanza SVG, spotlight, shimmer, unlock ripple) con prefers-reduced-motion",
+        "Corregir accesibilidad, targets h-11, shake ref cleanup y estado success en web/src/app/login/page.tsx",
+        "Verificar npm test, typecheck, lint y build en verde"
+      ],
+      "files_to_touch": [
+        "web/src/app/globals.css",
+        "web/src/app/login/page.tsx"
+      ],
+      "completed_at": "2026-12-25T22:10:00Z"
     }
   ]
 }

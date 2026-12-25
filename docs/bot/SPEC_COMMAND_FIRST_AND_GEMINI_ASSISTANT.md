@@ -54,6 +54,7 @@ Registrado en el menú nativo `/` de Telegram mediante `setMyCommands` (en `star
 | `/ver_balance` | `/saldo`, `/balance` | Ver saldo neto y quién le debe a quién |
 | `/fijos` | — | Ver gastos fijos del mes y marcar pagos |
 | `/resumen` | — | Resumen de gastos del mes actual |
+| `/menu` | `/accesos` | Mostrar teclado de accesos rápidos |
 | `/cancelar` | `/cancel` | Cancelar el registro de gasto en curso |
 | `/help` | `/ayuda` | Ver comandos y ejemplos de consultas IA |
 
@@ -114,7 +115,24 @@ Helpers `replySafeMarkdown()` y `editSafeMarkdown()` intentan `parse_mode: 'Mark
 
 ---
 
-## 8. Plan de Pruebas y Cierre SDD
+## 8. Priorización de Modelos Gemini (`BOT-07`), Formato Seguro Integral (`BOT-08`) y Accesos Rápidos (`BOT-09`)
+
+### Priorización de Modelos Gemini (`src/services/multimodal/limits.ts`)
+- `getCandidateModels()` ordena primero `process.env.GEMINI_MODEL` (si está definido), seguido de `'gemini-flash-lite-latest'`, `'gemini-3-flash-preview'`, `'gemini-3.5-flash-lite'`, `'gemini-3.6-flash'` y `'gemini-flash-latest'`, deduplicando entradas repetidas.
+
+### Formato Seguro Integral (`src/bot/commands/catalog.ts`)
+- `replySafeMarkdown()` acepta `InlineKeyboard | Keyboard` en `reply_markup` y retorna `Promise<{ message_id: number } | undefined>`, preservando el `message_id` necesario para `agyke_queue`.
+- Todos los handlers del bot (`assisted.ts`, `gasto.ts`, `callback.ts`, `saldo.ts`, `resumen.ts`, `help.ts`, `index.ts`) reemplazan llamadas directas con `parse_mode: 'Markdown'` por `replySafeMarkdown()` / `editSafeMarkdown()`.
+
+### Accesos Rápidos en Telegram (`BOT-09`)
+- **Teclado fijo persistente (`buildQuickReplyKeyboard()`):** 6 botones exactos (`QUICK_REPLY_BUTTONS`): `💰 Nuevo gasto`, `📊 Balance`, `📅 Fijos`, `📈 Resumen`, `💡 Ayuda`, `❌ Cancelar`.
+- **Resolución exacta sin colisión (`resolveQuickReplyAction()`):** solo los textos exactos con emoji activan los atajos deterministas. El texto plano (`"gasto 1000 pollo"`, `"3344 carne"`, `"ver saldo"`, `"Balance"`) sigue dirigiéndose a Gemini según el principio Command-First de `ADR-039`.
+- **Comando `/menu` (`/accesos`):** despliega el teclado persistente en cualquier momento.
+- **Atajos inline contextuales (`buildQuickInlineKeyboard()`):** botones compactos (`action:gasto`, `action:saldo`, `action:fijos` y enlace directo `🌐 Abrir Web` a `https://agyke.vercel.app`) al pie de confirmaciones de gasto, `/ver_balance` y `/resumen`.
+
+---
+
+## 9. Plan de Pruebas y Cierre SDD
 - Ampliar `src/tests/supabase-mock.ts` con `fixed_expenses`, `fixed_expense_payments`, `tags`, `transaction_tags`, `.in()`, `.gte()`, `.lt()`, `.limit()` y `delete()`.
 - Actualizar `scripts/ts-loader.js` con `SchemaType`, `FunctionCallingMode`, `startChat()` y `InlineKeyboard`.
 - Crear `src/tests/bot-assistant.test.ts` validando tools, loop de Function Calling con DI, `MAX_TOOL_ROUNDS`, fallbacks y `recordFixedExpensePaymentFromBot`.

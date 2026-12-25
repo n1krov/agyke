@@ -6,9 +6,9 @@
 
 ## 1. Identificación y Estado de Git
 * **Fecha de corte:** 25 de Diciembre de 2026.
-* **Rama Activa:** `dev` (`0614680` + cambios locales de `BOT-06`).
+* **Rama Activa:** `dev` (`accc18b` + cambios locales de `BOT-07` a `BOT-09`).
 * **Rama Base:** `dev` (`origin/dev`, `0614680`) | **Rama de Producción:** `origin/master` (`6549725`).
-* **Último Estado:** Implementación completa de `BOT-06` (ADR-040: timeout de webhook `grammY` subido de `10s` a `55s` alineado con `maxDuration = 60`, `webhookCallback` reutilizado a nivel de módulo y `AbortSignal.timeout(15_000)` en `downloadTelegramFile`), 135/135 tests en verde, `typecheck`, `lint` y `build` OK, tablero `npm run board` en 128/132.
+* **Último Estado:** Implementación completa de `BOT-07`, `BOT-08` y `BOT-09` (ADR-041: priorización y deduplicación de modelos rápidos Gemini, migración total a `replySafeMarkdown`/`editSafeMarkdown`, accesos rápidos `ReplyKeyboard` + `/menu` + botones inline con URL web y `setMyCommands` sincronizado en vivo en Telegram), 143/143 tests en verde, `typecheck`, `lint` y `build` OK, tablero `npm run board` en 131/135.
 
 ---
 
@@ -24,7 +24,7 @@
 | **Serverless Webhook (`web/.../webhook`)** |  Listo | 6 tests unitarios (`BOT-06`) | `webhookCallback` a nivel de módulo con `timeoutMilliseconds: 55_000` (`maxDuration = 60`), `AbortSignal.timeout(15_000)` en descargas y `setMyCommands` en `setup-webhook` y `set-webhook.ts`. |
 | **Dashboard Frontend (`web/.../page.tsx`)** |  Listo | 0 errores ESLint | Tablas de transacciones, filtros, métricas de balance y gráficos Recharts. |
 | **Autenticación Ligera PIN (`/login`)** |  Listo | 5 tests unitarios | Tokens HMAC-SHA256, cookies httpOnly y middleware Next.js. |
-| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 128/132 tareas completadas (0 pendientes activas, 4 en backlog), verificado con `npm run board`. |
+| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 131/135 tareas completadas (0 pendientes activas, 4 en backlog), verificado con `npm run board`. |
 | **Clasificador de Gastos (`/settings`)** |  Listo | 9 tests unitarios | Mazo de tarjetas apiladas para etiquetar gastos pendientes, filtro por mes o Todos, modal de alta rápida de etiqueta e indicador `"X sin clasificar"` en Libro de Movimientos. |
 | **Analítica por Etiquetas (`/analytics`)** |  Listo | 5 tests unitarios | Pestañas `General` / `Por Etiquetas`, filtro `Todos / 50/50 / Usuario`, cobertura, Ranking + MoM + Sin Clasificar y Detector de Gastos Hormiga. |
 | **Gastos Fijos (`/fijos`)** |  Listo | 7 tests unitarios | ABM web completo, vencimientos mensuales, `Pagado` (sin deuda) vs `Con diferencia` (sin doble conteo) y reversión. |
@@ -115,6 +115,10 @@
   1. **Configuración Centralizada (`src/bot/webhook-config.ts`):** Constantes `WEBHOOK_MAX_DURATION_SECONDS = 60`, `WEBHOOK_TIMEOUT_MS = 55_000` (5 s de margen antes del corte de Vercel) y `TELEGRAM_FILE_DOWNLOAD_TIMEOUT_MS = 15_000`, junto con `createTelegramWebhookOptions()`.
   2. **Reutilización y Logs en Webhook (`web/src/app/api/telegram/webhook/route.ts`):** `webhookCallback(bot, 'std/http', createTelegramWebhookOptions())` instanciado una sola vez a nivel de módulo, manteniendo `export const maxDuration = 60` literal, y logging estructurado del tiempo transcurrido (`elapsedMs`) en errores/timeouts.
   3. **Descarga Resiliente (`src/bot/handlers/assisted.ts`):** Timeout explícito `AbortSignal.timeout(15_000)` en ambos `fetch` de `downloadTelegramFile` (`getFile` y descarga binaria), validado junto a la integración con `grammY` en `src/tests/webhook-config.test.ts`.
+* **ADR-041 (Priorización Gemini, Formato Seguro Integral y Accesos Rápidos en Telegram — `BOT-07`, `BOT-08`, `BOT-09`):**
+  1. **Modelos Rápidos y Deduplicación (`BOT-07`, `src/services/multimodal/limits.ts`):** `getCandidateModels()` prioriza `process.env.GEMINI_MODEL` -> `gemini-flash-lite-latest` -> `gemini-3-flash-preview` -> `gemini-3.5-flash-lite` -> `gemini-3.6-flash` -> `gemini-flash-latest` y elimina duplicados.
+  2. **Formato Seguro Integral (`BOT-08`, `src/bot/commands/catalog.ts`):** `replySafeMarkdown` ahora acepta `InlineKeyboard | Keyboard` y devuelve `{ message_id } | undefined`; todos los handlers (`assisted.ts`, `gasto.ts`, `callback.ts`, `saldo.ts`, `resumen.ts`, `help.ts`, `index.ts`) migraron desde `parse_mode: 'Markdown'` directo a `replySafeMarkdown`/`editSafeMarkdown`.
+  3. **Accesos Rápidos y Menú Nativo Sincronizado (`BOT-09`):** Se agregaron `/menu` (`/accesos`), `QUICK_REPLY_BUTTONS` (6 botones exactos con emoji en `ReplyKeyboard` persistente), `resolveQuickReplyAction()` preservando la regla Command-First (`ADR-039`) para texto plano, y `buildQuickInlineKeyboard()` (`action:gasto`, `action:saldo`, `action:fijos`, URL `https://agyke.vercel.app`). Se ejecutó `npm run set:webhook` para sincronizar los 7 comandos en Telegram (`setMyCommands`).
 
 ---
 
@@ -152,6 +156,7 @@
 - [x] Especificación e Implementación Completa de Fase 20 (`UI-92` a `UI-96` - ADR-038): Motor puro `src/services/tag-analytics.ts` + 5 tests unitarios (`src/tests/tag-analytics.test.ts`), `tagAnalyticsSource` en `GET /api/analytics`, componente `TagAnalyticsTab.tsx` (alcance `Todos / 50/50 / Usuario`, cobertura, Ranking + MoM + Sin Clasificar y Detector de Gastos Hormiga) y pestañas `General` / `Por Etiquetas` en `/analytics`.
 - [x] Especificación e Implementación Completa de Fase 21 (`BOT-01` a `BOT-05` - ADR-039): Spec `docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md`, `fixed-expenses-db.ts`, `bot-data-tools.ts`, `bot-assistant.ts` (Function Calling solo lectura), catálogo/menú nativo `/` (`catalog.ts`), comandos `/ver_balance`, `/fijos` interactivo con botones inline y `/resumen`, limpieza de `assisted.ts`, sincronización `setMyCommands` en `set-webhook.ts` / `setup-webhook/route.ts` y tests en `bot-assistant.test.ts` + `integration.test.ts`.
 - [x] Resiliencia de Webhook Serverless (`BOT-06` - ADR-040): `src/bot/webhook-config.ts`, timeout `grammY` subido de `10s` a `55s` (`maxDuration = 60`), `webhookCallback` a nivel de módulo en `web/src/app/api/telegram/webhook/route.ts`, `AbortSignal.timeout(15_000)` en `downloadTelegramFile` (`src/bot/handlers/assisted.ts`) y 6 tests en `src/tests/webhook-config.test.ts`.
+- [x] Priorización Gemini, Formato Seguro y Accesos Rápidos (`BOT-07` a `BOT-09` - ADR-041): `getCandidateModels()` priorizando `gemini-flash-lite-latest` y `gemini-3-flash-preview` con deduplicación, migración integral a `replySafeMarkdown`/`editSafeMarkdown`, `/menu` (`/accesos`), `ReplyKeyboard` persistente de 6 botones, `buildQuickInlineKeyboard()` con URL web, tests en `src/tests/quick-actions.test.ts` + `src/tests/integration.test.ts` y `setMyCommands` sincronizado en vivo en Telegram.
 
 ### Pendientes del Roadmap
 - [ ] Backlog Arquitectural pospuesto (`UI-21` a `UI-24`: Gran Dashboard Fullscreen / Kiosk Mode).

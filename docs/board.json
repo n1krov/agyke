@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
   "project": "Agyke",
-  "last_updated": "2026-12-25T18:50:00-03:00",
-  "active_sprint": "Fase 21 - Bot Command-First, /fijos Interactivo, /resumen, Asistente Gemini y Resiliencia de Webhook (BOT-01 a BOT-06)",
+  "last_updated": "2026-12-25T19:00:00-03:00",
+  "active_sprint": "Fase 21 - Bot Command-First, Resiliencia, Formato Seguro y Accesos Rápidos (BOT-01 a BOT-09)",
   "summary": {
-    "total": 132,
-    "done": 128,
+    "total": 135,
+    "done": 131,
     "in_progress": 0,
     "pending": 0,
     "backlog": 4
@@ -2395,6 +2395,75 @@
         "docs/ARCHITECTURE_PROD.md"
       ],
       "completed_at": "2026-12-25T21:50:00Z"
+    },
+    {
+      "id": "BOT-07",
+      "title": "Priorizar Modelos Rápidos de Gemini y Deduplicar Cadena",
+      "domain": "bot",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md#8-priorización-de-modelos-gemini-bot-07-formato-seguro-integral-bot-08-y-accesos-rápidos-bot-09",
+      "dependencies": ["BOT-06"],
+      "acceptance_criteria": [
+        "Reordenar getCandidateModels() priorizando gemini-flash-lite-latest y gemini-3-flash-preview",
+        "Deduplicar modelos cuando GEMINI_MODEL ya esté en la lista por defecto",
+        "Validar orden y deduplicación en src/tests/multimodal/limits.test.ts"
+      ],
+      "files_to_touch": ["src/services/multimodal/limits.ts", "src/tests/multimodal/limits.test.ts"],
+      "completed_at": "2026-12-25T21:55:00Z"
+    },
+    {
+      "id": "BOT-08",
+      "title": "Migrar Handlers de Telegram a replySafeMarkdown / editSafeMarkdown",
+      "domain": "bot",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md#8-priorización-de-modelos-gemini-bot-07-formato-seguro-integral-bot-08-y-accesos-rápidos-bot-09",
+      "dependencies": ["BOT-05"],
+      "acceptance_criteria": [
+        "replySafeMarkdown acepta InlineKeyboard | Keyboard y retorna { message_id } | undefined",
+        "Reemplazar parse_mode Markdown directo en assisted.ts, gasto.ts, callback.ts, saldo.ts, help.ts e index.ts",
+        "Evitar fallos 400 can't parse entities ante conceptos con guiones bajos o asteriscos"
+      ],
+      "files_to_touch": [
+        "src/bot/commands/catalog.ts",
+        "src/bot/handlers/assisted.ts",
+        "src/bot/commands/gasto.ts",
+        "src/bot/handlers/callback.ts",
+        "src/bot/commands/saldo.ts",
+        "src/bot/commands/help.ts",
+        "src/bot/index.ts"
+      ],
+      "completed_at": "2026-12-25T21:55:00Z"
+    },
+    {
+      "id": "BOT-09",
+      "title": "Agregar Accesos Rápidos (ReplyKeyboard, /menu, Inline URL) y Sincronizar setMyCommands",
+      "domain": "bot",
+      "status": "done",
+      "priority": "p1",
+      "spec_reference": "docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md#8-priorización-de-modelos-gemini-bot-07-formato-seguro-integral-bot-08-y-accesos-rápidos-bot-09",
+      "dependencies": ["BOT-08"],
+      "acceptance_criteria": [
+        "Agregar /menu (/accesos) a TELEGRAM_BOT_COMMANDS y al bot",
+        "Exportar QUICK_REPLY_BUTTONS, resolveQuickReplyAction, buildQuickReplyKeyboard y buildQuickInlineKeyboard",
+        "Preservar regla Command-First ADR-039 para texto plano sin emoji",
+        "Sincronizar setMyCommands en vivo en Telegram con npm run set:webhook"
+      ],
+      "files_to_touch": [
+        "src/bot/commands/catalog.ts",
+        "src/bot/index.ts",
+        "src/bot/handlers/assisted.ts",
+        "src/bot/commands/gasto.ts",
+        "src/bot/commands/saldo.ts",
+        "src/bot/commands/resumen.ts",
+        "src/bot/commands/help.ts",
+        "src/bot/handlers/callback.ts",
+        "scripts/ts-loader.js",
+        "src/tests/quick-actions.test.ts",
+        "src/tests/integration.test.ts"
+      ],
+      "completed_at": "2026-12-25T21:55:00Z"
     }
   ]
 }

@@ -5,6 +5,7 @@ import { setupBotInterceptor, createTextMessageUpdate, createCallbackQueryUpdate
 import { setupInMemorySupabase } from './supabase-mock';
 import { clearSession, getSession } from '../services/session';
 import { getCurrentMonthKey } from '../lib/ledger-period';
+import { QUICK_REPLY_BUTTONS } from '../bot/commands/catalog';
 
 describe('Pruebas de Integración y Simulación Headless (Tarea 7)', () => {
   const memorySupabase = setupInMemorySupabase();
@@ -347,5 +348,64 @@ describe('Pruebas de Integración y Simulación Headless (Tarea 7)', () => {
     assert.ok(lastMsg && lastMsg.includes('Resumen Mensual'));
     assert.ok(lastMsg && lastMsg.includes('Total gastado'));
     assert.ok(lastMsg && lastMsg.includes('Balance:'));
+  });
+
+  it('Escenario 10: Botones rápidos persistentes (Balance, Nuevo gasto, Cancelar) y /menu', async () => {
+    // /menu muestra ReplyKeyboard persistente
+    await bot.handleUpdate(createTextMessageUpdate({
+      userId: 1001,
+      name: 'Lautaro',
+      text: '/menu'
+    }));
+    const menuCall = interceptor.captured.find((c) => c.method === 'sendMessage');
+    assert.ok(menuCall && menuCall.payload.reply_markup);
+    const markup = menuCall.payload.reply_markup as { keyboard?: unknown[]; is_persistent?: boolean };
+    assert.ok(Array.isArray(markup.keyboard));
+    assert.equal(markup.is_persistent, true);
+
+    // 📊 Balance
+    interceptor.clear();
+    await bot.handleUpdate(createTextMessageUpdate({
+      userId: 1001,
+      name: 'Lautaro',
+      text: QUICK_REPLY_BUTTONS.BALANCE
+    }));
+    let lastMsg = interceptor.getLastMessage();
+    assert.ok(lastMsg && lastMsg.includes('Estado de Saldos en Agyke'));
+
+    // 💰 Nuevo gasto inicia wizard y ❌ Cancelar lo cierra
+    interceptor.clear();
+    await bot.handleUpdate(createTextMessageUpdate({
+      userId: 1001,
+      name: 'Lautaro',
+      text: QUICK_REPLY_BUTTONS.GASTO
+    }));
+    lastMsg = interceptor.getLastMessage();
+    assert.ok(lastMsg && lastMsg.includes('ingresa el *monto* del gasto'));
+    assert.ok(getSession(1001));
+
+    interceptor.clear();
+    await bot.handleUpdate(createTextMessageUpdate({
+      userId: 1001,
+      name: 'Lautaro',
+      text: QUICK_REPLY_BUTTONS.CANCELAR
+    }));
+    lastMsg = interceptor.getLastMessage();
+    assert.ok(lastMsg && lastMsg.includes('Operación cancelada'));
+    assert.equal(getSession(1001), undefined);
+  });
+
+  it('Escenario 11: /gasto con guiones bajos en el concepto responde sin fallar Markdown', async () => {
+    const txCountBefore = memorySupabase.db.transactions.length;
+    await bot.handleUpdate(createTextMessageUpdate({
+      userId: 1001,
+      name: 'Lautaro',
+      text: '/gasto 1000 pago_luz_2026 50'
+    }));
+
+    assert.equal(memorySupabase.db.transactions.length, txCountBefore + 1);
+    const lastMsg = interceptor.getLastMessage();
+    assert.ok(lastMsg && lastMsg.includes('Gasto registrado'));
+    assert.ok(lastMsg && lastMsg.includes('pago_luz_2026'));
   });
 });

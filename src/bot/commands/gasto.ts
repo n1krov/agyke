@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { calculateDebtImpact, updateBalance } from '../../services/balance';
 import { ClassificationType } from '../../types/database';
 import { setSession } from '../../services/session';
+import { buildQuickInlineKeyboard, replySafeMarkdown } from './catalog';
 
 export const VALID_CLASSIFICATIONS: ClassificationType[] = ['50', '100', '-100', '0'];
 
@@ -44,19 +45,7 @@ export async function gastoCommandHandler(ctx: AgykeContext, overrideText?: stri
       console.log(`[GastoCommand] 💰 Iniciando wizard pidiendo monto a chat: ${chatId}`);
 
       if (chatId) {
-        try {
-          await ctx.reply(promptMsg, { parse_mode: 'Markdown' });
-        } catch (markdownErr) {
-          console.warn('[GastoCommand] Falló reply Markdown, reintentando texto plano:', markdownErr);
-          try {
-            await ctx.reply(promptMsg.replace(/[*_`]/g, ''));
-          } catch (plainErr) {
-            console.warn('[GastoCommand] Falló ctx.reply, usando ctx.api.sendMessage:', plainErr);
-            await ctx.api.sendMessage(chatId, promptMsg.replace(/[*_`]/g, '')).catch((sendErr) => {
-              console.error('[GastoCommand] Falló sendMessage directo:', sendErr);
-            });
-          }
-        }
+        await replySafeMarkdown(ctx, promptMsg);
       }
       return;
     }
@@ -68,10 +57,10 @@ export async function gastoCommandHandler(ctx: AgykeContext, overrideText?: stri
     const amount = parseFloat(rawAmount);
 
     if (isNaN(amount) || amount <= 0) {
-      await ctx.reply(
+      await replySafeMarkdown(
+        ctx,
         '⚠️ El monto no es válido.\n' +
-        'Por favor ingresa un número positivo (ej: `gasto 15000 Coto 50` o `15000 Coto 50`).',
-        { parse_mode: 'Markdown' }
+        'Por favor ingresa un número positivo (ej: `gasto 15000 Coto 50` o `15000 Coto 50`).'
       );
       return;
     }
@@ -85,10 +74,10 @@ export async function gastoCommandHandler(ctx: AgykeContext, overrideText?: stri
       });
 
       const formattedAmount = amount.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-      await ctx.reply(
+      await replySafeMarkdown(
+        ctx,
         `💵 Monto capturado: *$${formattedAmount}*\n\n` +
-        `📝 Ahora ingresa el *concepto* o descripción del gasto (ej: \`Coto\`, \`Verdulería\`):`,
-        { parse_mode: 'Markdown' }
+        `📝 Ahora ingresa el *concepto* o descripción del gasto (ej: \`Coto\`, \`Verdulería\`):`
       );
       return;
     }
@@ -123,10 +112,11 @@ export async function gastoCommandHandler(ctx: AgykeContext, overrideText?: stri
       await updateBalance();
 
       const formattedAmount = amount.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-      await ctx.reply(
+      await replySafeMarkdown(
+        ctx,
         `✅ Gasto registrado: *$${formattedAmount}* (${concept}). Balance actualizado.\n\n` +
         `📊 Podés ver el resumen de gastos en agyke.vercel.app`,
-        { parse_mode: 'Markdown' }
+        { reply_markup: buildQuickInlineKeyboard() }
       );
       return;
     }
@@ -143,15 +133,13 @@ export async function gastoCommandHandler(ctx: AgykeContext, overrideText?: stri
     const formattedAmount = amount.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
     const keyboard = getClassificationKeyboard(`session:${ctx.from.id}`);
 
-    await ctx.reply(
+    await replySafeMarkdown(
+      ctx,
       `📝 *Gasto en Proceso*\n` +
       `*Monto:* $${formattedAmount}\n` +
       `*Concepto:* ${concept}\n\n` +
       `Selecciona la clasificación:`,
-      {
-        parse_mode: 'Markdown',
-        reply_markup: keyboard
-      }
+      { reply_markup: keyboard }
     );
 
   } catch (err) {

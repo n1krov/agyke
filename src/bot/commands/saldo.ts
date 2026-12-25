@@ -1,6 +1,7 @@
 import { AgykeContext } from '../../types/context';
 import { supabase } from '../../lib/supabase';
 import { updateBalance } from '../../services/balance';
+import { buildQuickInlineKeyboard, replySafeMarkdown } from './catalog';
 
 function cleanName(name: string): string {
   return name.replace(/[*_`\[\]]/g, '');
@@ -22,12 +23,13 @@ export async function saldoCommandHandler(ctx: AgykeContext): Promise<void> {
     }
 
     if (!users || users.length < 2) {
-      await ctx.reply(
+      await replySafeMarkdown(
+        ctx,
         `📊 *Estado de Saldos en Agyke*\n\n` +
         `⚖️ *Cuentas Saldadas ($0)*\n\n` +
         `ℹ️ _Falta que el segundo usuario envíe /start al bot para vincular las cuentas._\n\n` +
         `🌐 Podés ver el desglose en agyke.vercel.app`,
-        { parse_mode: 'Markdown' }
+        { reply_markup: buildQuickInlineKeyboard() }
       );
       return;
     }
@@ -53,19 +55,9 @@ export async function saldoCommandHandler(ctx: AgykeContext): Promise<void> {
     console.log(`[SaldoCommand] 📊 Enviando balance a chat ${chatId}: ${estado.replace(/[*_`]/g, '')}`);
 
     if (chatId) {
-      try {
-        await ctx.reply(message, { parse_mode: 'Markdown' });
-      } catch (markdownErr) {
-        console.warn('[SaldoCommand] Falló reply Markdown, reintentando texto plano:', markdownErr);
-        try {
-          await ctx.reply(message.replace(/[*_`]/g, ''));
-        } catch (plainErr) {
-          console.warn('[SaldoCommand] Falló ctx.reply, usando ctx.api.sendMessage:', plainErr);
-          await ctx.api.sendMessage(chatId, message.replace(/[*_`]/g, '')).catch((sendErr) => {
-            console.error('[SaldoCommand] Falló sendMessage directo:', sendErr);
-          });
-        }
-      }
+      await replySafeMarkdown(ctx, message, {
+        reply_markup: buildQuickInlineKeyboard(),
+      });
     }
   } catch (err) {
     console.error('[SaldoCommand] Error:', err);

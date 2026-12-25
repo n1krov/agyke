@@ -82,4 +82,30 @@ describe('Multimodal Buffer Limits & AbortSignal Timeouts (MULTI-03)', () => {
       }
     }
   });
+
+  it('debe priorizar gemini-flash-lite-latest y gemini-3-flash-preview por defecto y deduplicar', () => {
+    const original = process.env.GEMINI_MODEL;
+    try {
+      delete process.env.GEMINI_MODEL;
+      const defaults = getCandidateModels();
+      assert.strictEqual(defaults[0], 'gemini-flash-lite-latest');
+      assert.strictEqual(defaults[1], 'gemini-3-flash-preview');
+      assert.strictEqual(new Set(defaults).size, defaults.length);
+
+      process.env.GEMINI_MODEL = 'gemini-flash-lite-latest';
+      const deduped = getCandidateModels();
+      assert.strictEqual(deduped[0], 'gemini-flash-lite-latest');
+      assert.strictEqual(
+        deduped.filter((m) => m === 'gemini-flash-lite-latest').length,
+        1
+      );
+      assert.strictEqual(new Set(deduped).size, deduped.length);
+    } finally {
+      if (original === undefined) {
+        delete process.env.GEMINI_MODEL;
+      } else {
+        process.env.GEMINI_MODEL = original;
+      }
+    }
+  });
 });

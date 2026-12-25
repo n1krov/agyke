@@ -45,8 +45,35 @@ const MOCKS = {
         this.inline_keyboard[this.inline_keyboard.length - 1].push({ text: label, callback_data: data });
         return this;
       }
+      url(label, href) {
+        this.inline_keyboard[this.inline_keyboard.length - 1].push({ text: label, url: href });
+        return this;
+      }
       row() {
         this.inline_keyboard.push([]);
+        return this;
+      }
+    }
+    export class Keyboard {
+      constructor() {
+        this.keyboard = [[]];
+        this.is_persistent = false;
+        this.resize_keyboard = false;
+      }
+      text(label) {
+        this.keyboard[this.keyboard.length - 1].push({ text: label });
+        return this;
+      }
+      row() {
+        this.keyboard.push([]);
+        return this;
+      }
+      resized(val = true) {
+        this.resize_keyboard = val;
+        return this;
+      }
+      persistent(val = true) {
+        this.is_persistent = val;
         return this;
       }
     }

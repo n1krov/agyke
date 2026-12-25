@@ -10,13 +10,25 @@ import { getSession, setSession, clearSession } from '../../services/session';
 import { getClassificationKeyboard, VALID_CLASSIFICATIONS } from '../commands/gasto';
 import { calculateDebtImpact, updateBalance } from '../../services/balance';
 import { askFinancialAssistant } from '../../services/bot-assistant';
-import { replySafeMarkdown } from '../commands/catalog';
+import { TELEGRAM_FILE_DOWNLOAD_TIMEOUT_MS } from '../webhook-config';
+import {
+  buildQuickInlineKeyboard,
+  replySafeMarkdown,
+  resolveQuickReplyAction,
+} from '../commands/catalog';
+import { gastoCommandHandler } from '../commands/gasto';
+import { saldoCommandHandler } from '../commands/saldo';
+import { fijosCommandHandler } from '../commands/fijos';
+import { resumenCommandHandler } from '../commands/resumen';
+import { helpCommandHandler } from '../commands/help';
 
 async function downloadTelegramFile(fileId: string): Promise<{ buffer: Buffer; filePath: string }> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) throw new Error('TELEGRAM_BOT_TOKEN no está configurado.');
 
-  const resFile = await fetch(`https://api.telegram.org/bot${token}/getFile?file_id=${fileId}`);
+  const resFile = await fetch(`https://api.telegram.org/bot${token}/getFile?file_id=${fileId}`, {
+    signal: AbortSignal.timeout(TELEGRAM_FILE_DOWNLOAD_TIMEOUT_MS),
+  });
   const jsonFile = (await resFile.json()) as { ok: boolean; result?: { file_path?: string } };
 
   if (!jsonFile.ok || !jsonFile.result?.file_path) {
@@ -26,7 +38,9 @@ async function downloadTelegramFile(fileId: string): Promise<{ buffer: Buffer; f
   const filePath = jsonFile.result.file_path;
   const downloadUrl = `https://api.telegram.org/file/bot${token}/${filePath}`;
 
-  const resDownload = await fetch(downloadUrl);
+  const resDownload = await fetch(downloadUrl, {
+    signal: AbortSignal.timeout(TELEGRAM_FILE_DOWNLOAD_TIMEOUT_MS),
+  });
   const arrayBuffer = await resDownload.arrayBuffer();
   return {
     buffer: Buffer.from(arrayBuffer),
@@ -43,10 +57,39 @@ export async function assistedFlowHandler(ctx: AgykeContext): Promise<void> {
     }
 
     const telegramId = ctx.from.id;
-    const activeSession = getSession(telegramId);
     const textMsg = ctx.message?.text?.trim();
 
-    // 0. Manejo de cancelación si hay sesión activa
+    // 0. Botones de acceso rápido del teclado persistente (match exacto con emoji)
+    const quickAction = textMsg ? resolveQuickReplyAction(textMsg) : null;
+    if (quickAction) {
+      clearSession(telegramId);
+      if (quickAction === 'cancelar') {
+        await ctx.reply('❌ Operación cancelada.');
+        return;
+      }
+      if (quickAction === 'gasto') {
+        await gastoCommandHandler(ctx, '');
+        return;
+      }
+      if (quickAction === 'balance') {
+        await saldoCommandHandler(ctx);
+        return;
+      }
+      if (quickAction === 'fijos') {
+        await fijosCommandHandler(ctx);
+        return;
+      }
+      if (quickAction === 'resumen') {
+        await resumenCommandHandler(ctx);
+        return;
+      }
+      await helpCommandHandler(ctx);
+      return;
+    }
+
+    const activeSession = getSession(telegramId);
+
+    // 0.1. Manejo de cancelación si hay sesión activa
     if (activeSession && textMsg && (textMsg === '/cancelar' || textMsg === '/cancel')) {
       clearSession(telegramId);
       await ctx.reply('❌ Registro de gasto cancelado.');
@@ -97,10 +140,11 @@ export async function assistedFlowHandler(ctx: AgykeContext): Promise<void> {
             await updateBalance();
 
             const formattedAmount = amount.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-            await ctx.reply(
+            await replySafeMarkdown(
+              ctx,
               `✅ Gasto registrado: *$${formattedAmount}* (${concept}). Balance actualizado.\n\n` +
               `📊 Podés ver el resumen de gastos en agyke.vercel.app`,
-              { parse_mode: 'Markdown' }
+              { reply_markup: buildQuickInlineKeyboard() }
             );
             return;
           } else {
@@ -113,10 +157,10 @@ export async function assistedFlowHandler(ctx: AgykeContext): Promise<void> {
           setSession(telegramId, activeSession);
 
           const formattedAmount = amount.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-          await ctx.reply(
+          await replySafeMarkdown(
+            ctx,
             `💵 Monto registrado: *$${formattedAmount}*\n\n` +
-            `📝 Ahora ingresa el *concepto* del gasto (ej: \`Coto\`, \`Verdulería\`):`,
-            { parse_mode: 'Markdown' }
+            `📝 Ahora ingresa el *concepto* del gasto (ej: \`Coto\`, \`Verdulería\`):`
           );
           return;
         } else {
@@ -126,15 +170,13 @@ export async function assistedFlowHandler(ctx: AgykeContext): Promise<void> {
           const formattedAmount = amount.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
           const keyboard = getClassificationKeyboard(`session:${telegramId}`);
 
-          await ctx.reply(
+          await replySafeMarkdown(
+            ctx,
             `📝 *Confirmar Clasificación*\n` +
             `*Monto:* $${formattedAmount}\n` +
             `*Concepto:* ${activeSession.concept}\n\n` +
             `Selecciona la clasificación:`,
-            {
-              parse_mode: 'Markdown',
-              reply_markup: keyboard
-            }
+            { reply_markup: keyboard }
           );
           return;
         }
@@ -171,10 +213,11 @@ export async function assistedFlowHandler(ctx: AgykeContext): Promise<void> {
           await updateBalance();
 
           const formattedAmount = amount.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-          await ctx.reply(
+          await replySafeMarkdown(
+            ctx,
             `✅ Gasto registrado: *$${formattedAmount}* (${concept}). Balance actualizado.\n\n` +
             `📊 Podés ver el resumen de gastos en agyke.vercel.app`,
-            { parse_mode: 'Markdown' }
+            { reply_markup: buildQuickInlineKeyboard() }
           );
           return;
         }
@@ -186,15 +229,13 @@ export async function assistedFlowHandler(ctx: AgykeContext): Promise<void> {
         const formattedAmount = (activeSession.amount || 0).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
         const keyboard = getClassificationKeyboard(`session:${telegramId}`);
 
-        await ctx.reply(
+        await replySafeMarkdown(
+          ctx,
           `📝 *Confirmar Clasificación*\n` +
           `*Monto:* $${formattedAmount}\n` +
           `*Concepto:* ${textMsg}\n\n` +
           `Selecciona la clasificación:`,
-          {
-            parse_mode: 'Markdown',
-            reply_markup: keyboard
-          }
+          { reply_markup: keyboard }
         );
         return;
       }
@@ -356,11 +397,11 @@ export async function assistedFlowHandler(ctx: AgykeContext): Promise<void> {
         ? '⚠️ Los servidores de IA tuvieron un pico de saturación temporal (error 503).'
         : `⚠️ Error al conectar con la IA: \`${multimodalError.substring(0, 180)}\``;
 
-      await ctx.reply(
+      await replySafeMarkdown(
+        ctx,
         `${mediaTitle}\n` +
         `${errorMsg}\n\n` +
-        `💰 Podés responder este mensaje con el *monto* del gasto (ej: \`15000\`):`,
-        { parse_mode: 'Markdown' }
+        `💰 Podés responder este mensaje con el *monto* del gasto (ej: \`15000\`):`
       );
       return;
     }
@@ -375,13 +416,13 @@ export async function assistedFlowHandler(ctx: AgykeContext): Promise<void> {
         concept: detectedConcept
       });
 
-      await ctx.reply(
+      await replySafeMarkdown(
+        ctx,
         `${mediaTitle}\n` +
         `⚠️ No se pudo identificar el monto total con certeza.\n\n` +
         (detectedConcept ? `*Concepto:* ${detectedConcept}\n` : '') +
         (draft?.raw_transcription ? `🗣️ *Detectado:* _"${draft.raw_transcription}"_\n\n` : '\n') +
-        `💰 Por favor responde este mensaje con el *monto* del gasto (ej: \`15000\` o \`15000 ${detectedConcept || 'gasto'}\`):`,
-        { parse_mode: 'Markdown' }
+        `💰 Por favor responde este mensaje con el *monto* del gasto (ej: \`15000\` o \`15000 ${detectedConcept || 'gasto'}\`):`
       );
       return;
     }
@@ -447,15 +488,16 @@ export async function assistedFlowHandler(ctx: AgykeContext): Promise<void> {
 
     lines.push('\nSelecciona la clasificación:');
 
-    const sentMessage = await ctx.reply(lines.join('\n'), {
-      parse_mode: 'Markdown',
-      reply_markup: keyboard
+    const sentMessage = await replySafeMarkdown(ctx, lines.join('\n'), {
+      reply_markup: keyboard,
     });
 
-    await supabase
-      .from('agyke_queue')
-      .update({ telegram_message_id: sentMessage.message_id })
-      .eq('id', queueItem.id);
+    if (sentMessage?.message_id) {
+      await supabase
+        .from('agyke_queue')
+        .update({ telegram_message_id: sentMessage.message_id })
+        .eq('id', queueItem.id);
+    }
 
   } catch (err) {
     console.error('[AssistedFlow] Excepción inesperada:', err);

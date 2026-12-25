@@ -1,10 +1,21 @@
 import { webhookCallback } from 'grammy';
 import { bot } from '@/shared/bot';
+import {
+  createTelegramWebhookOptions,
+  WEBHOOK_TIMEOUT_MS,
+} from '@/shared/bot/webhook-config';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
+const handleUpdate = webhookCallback(
+  bot,
+  'std/http',
+  createTelegramWebhookOptions()
+);
+
 export async function POST(req: Request) {
+  const startedAt = Date.now();
   try {
     const secretToken = process.env.TELEGRAM_SECRET_TOKEN;
     if (secretToken) {
@@ -29,10 +40,12 @@ export async function POST(req: Request) {
       // Ignorar si el clon no pudo parsearse
     }
 
-    const handleUpdate = webhookCallback(bot, 'std/http');
     return await handleUpdate(req);
   } catch (err) {
-    console.error('[TelegramWebhook] ❌ Error procesando webhook de Telegram:', err);
+    console.error(
+      `[TelegramWebhook] ❌ Error procesando webhook tras ${Date.now() - startedAt}ms (timeout=${WEBHOOK_TIMEOUT_MS}ms):`,
+      err
+    );
     return new Response('OK', { status: 200 });
   }
 }

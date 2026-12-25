@@ -7,7 +7,11 @@ import { helpCommandHandler } from './commands/help';
 import { saldoCommandHandler } from './commands/saldo';
 import { fijosCommandHandler } from './commands/fijos';
 import { resumenCommandHandler } from './commands/resumen';
-import { TELEGRAM_BOT_COMMANDS } from './commands/catalog';
+import {
+  TELEGRAM_BOT_COMMANDS,
+  buildQuickReplyKeyboard,
+  replySafeMarkdown,
+} from './commands/catalog';
 import { assistedFlowHandler } from './handlers/assisted';
 import { callbackQueryHandler } from './handlers/callback';
 import { clearSession } from '../services/session';
@@ -40,6 +44,15 @@ bot.command('fijos', (ctx) => fijosCommandHandler(ctx));
 // Comando /resumen [YYYY-MM]
 bot.command('resumen', (ctx) => resumenCommandHandler(ctx));
 
+// Comando /menu y /accesos (teclado fijo de accesos rápidos)
+bot.command(['menu', 'accesos'], async (ctx) => {
+  await replySafeMarkdown(
+    ctx,
+    '⌨️ *Accesos rápidos activados*\n\nUsá los botones de abajo para operar con un toque, o escribime una pregunta en texto libre para consultar tus datos con Gemini.',
+    { reply_markup: buildQuickReplyKeyboard() }
+  );
+});
+
 // Comando /cancelar y /cancel
 bot.command(['cancelar', 'cancel'], async (ctx) => {
   if (ctx.from) {
@@ -52,18 +65,20 @@ bot.command(['cancelar', 'cancel'], async (ctx) => {
 bot.command('start', async (ctx) => {
   try {
     const name = ctx.dbUser?.name || ctx.from?.first_name || 'Usuario';
-    await ctx.reply(
+    await replySafeMarkdown(
+      ctx,
       `👋 ¡Hola ${name}! Bienvenido a *Agyke* - Sistema de Control de Gastos Compartidos.\n\n` +
-      `⚙️ *Comandos principales (usá \`/\`):*\n` +
+      `⚙️ *Comandos principales (usá \`/\` o los botones de abajo):*\n` +
       `• \`/gasto\`: Registrar un gasto (paso a paso o \`/gasto 15000 Coto 50\`).\n` +
       `• \`/ver_balance\`: Ver el saldo neto consolidado.\n` +
       `• \`/fijos\`: Ver gastos fijos del mes y marcar pagos.\n` +
       `• \`/resumen\`: Ver el resumen mensual de gastos.\n` +
+      `• \`/menu\`: Mostrar el teclado de accesos rápidos.\n` +
       `• \`/help\`: Ver la guía completa y ejemplos.\n\n` +
       `🤖 *Consultas con IA:* Escribime cualquier pregunta en texto libre (ej: _"¿qué gastos fijos nos faltan pagar?"_) y Gemini consulta tus datos reales de Supabase.\n` +
       `🎙️ *Multimodal:* También podés mandar un audio, foto de ticket o PDF para cargar un gasto.\n\n` +
       `🌐 *Dashboard:* agyke.vercel.app`,
-      { parse_mode: 'Markdown' }
+      { reply_markup: buildQuickReplyKeyboard() }
     );
   } catch (error) {
     console.error('[StartCommand] Error al responder /start:', error);

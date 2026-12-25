@@ -1,7 +1,7 @@
 import type { AgykeContext } from '../../types/context';
 import { getCurrentMonthKey, isValidMonthKey } from '../../lib/ledger-period';
 import { toolGetMonthlySummary } from '../../services/bot-data-tools';
-import { replySafeMarkdown } from './catalog';
+import { buildQuickInlineKeyboard, replySafeMarkdown } from './catalog';
 
 function formatArs(value: number): string {
   return `$${Number(value).toLocaleString('es-AR', {
@@ -90,7 +90,9 @@ export async function resumenCommandHandler(
     lines.push('');
     lines.push('🌐 Analítica completa en agyke.vercel.app/analytics');
 
-    await replySafeMarkdown(ctx, lines.join('\n'));
+    await replySafeMarkdown(ctx, lines.join('\n'), {
+      reply_markup: buildQuickInlineKeyboard(),
+    });
   } catch (err) {
     console.error('[ResumenCommand] Error al generar resumen:', err);
     await replySafeMarkdown(

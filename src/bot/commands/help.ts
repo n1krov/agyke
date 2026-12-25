@@ -1,4 +1,5 @@
 import { AgykeContext } from '../../types/context';
+import { buildQuickReplyKeyboard, replySafeMarkdown } from './catalog';
 
 export async function helpCommandHandler(ctx: AgykeContext): Promise<void> {
   try {
@@ -10,6 +11,7 @@ export async function helpCommandHandler(ctx: AgykeContext): Promise<void> {
       `• \`/ver_balance\`: Muestra el saldo neto y quién le debe a quién (alias: \`/saldo\`, \`/balance\`).\n` +
       `• \`/fijos\`: Lista los gastos fijos del mes y permite marcar pagos con botones (\`/fijos YYYY-MM\`).\n` +
       `• \`/resumen\`: Resumen mensual de gastos, MoM y etiquetas (\`/resumen YYYY-MM\`).\n` +
+      `• \`/menu\`: Muestra el teclado fijo de accesos rápidos.\n` +
       `• \`/cancelar\`: Cancela un registro de gasto en curso.\n` +
       `• \`/help\`: Muestra esta guía.\n\n` +
       `🤖 *2. Consultas en lenguaje natural (Gemini solo lectura):*\n` +
@@ -31,19 +33,9 @@ export async function helpCommandHandler(ctx: AgykeContext): Promise<void> {
     console.log(`[HelpCommand] 💡 Enviando guía de ayuda a chat: ${chatId}`);
 
     if (chatId) {
-      try {
-        await ctx.reply(message, { parse_mode: 'Markdown' });
-      } catch (markdownErr) {
-        console.warn('[HelpCommand] Falló reply Markdown, reintentando texto plano:', markdownErr);
-        try {
-          await ctx.reply(message.replace(/[*_`]/g, ''));
-        } catch (plainErr) {
-          console.warn('[HelpCommand] Falló ctx.reply, usando ctx.api.sendMessage:', plainErr);
-          await ctx.api.sendMessage(chatId, message.replace(/[*_`]/g, '')).catch((sendErr) => {
-            console.error('[HelpCommand] Falló sendMessage directo:', sendErr);
-          });
-        }
-      }
+      await replySafeMarkdown(ctx, message, {
+        reply_markup: buildQuickReplyKeyboard(),
+      });
     }
   } catch (error) {
     console.error('[HelpCommand] Error al responder /help:', error);

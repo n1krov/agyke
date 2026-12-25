@@ -8,6 +8,7 @@ import { saldoCommandHandler } from '../commands/saldo';
 import { helpCommandHandler } from '../commands/help';
 import { fijosCommandHandler, handleFijosCallback } from '../commands/fijos';
 import { resumenCommandHandler } from '../commands/resumen';
+import { buildQuickInlineKeyboard, editSafeMarkdown } from '../commands/catalog';
 
 const CLASSIFICATION_LABELS: Record<ClassificationType, string> = {
   '50': '50/50 (Mitad y Mitad)',
@@ -73,7 +74,7 @@ export async function callbackQueryHandler(ctx: AgykeContext): Promise<void> {
 
       if (classification === 'discard' || classification === 'cancel') {
         clearSession(telegramId);
-        await ctx.editMessageText('❌ *Operación cancelada.*\nNo se registró ningún gasto.', { parse_mode: 'Markdown' });
+        await editSafeMarkdown(ctx, '❌ *Operación cancelada.*\nNo se registró ningún gasto.');
         return;
       }
 
@@ -118,12 +119,13 @@ export async function callbackQueryHandler(ctx: AgykeContext): Promise<void> {
         maximumFractionDigits: 2
       });
 
-      await ctx.editMessageText(
+      await editSafeMarkdown(
+        ctx,
         `✅ Clasificado como *${label}*.\n` +
         `*Monto:* $${formattedAmount} (${concept})\n` +
         `Balance actualizado.\n\n` +
         `📊 Podés ver el resumen de gastos en agyke.vercel.app`,
-        { parse_mode: 'Markdown' }
+        { reply_markup: buildQuickInlineKeyboard() }
       );
       return;
     }
@@ -163,9 +165,9 @@ export async function callbackQueryHandler(ctx: AgykeContext): Promise<void> {
           .update({ status: 'DISCARDED' })
           .eq('id', agykeId);
 
-        await ctx.editMessageText(
-          '❌ *Gasto descartado.*\nNo se registró ningún movimiento en tu balance.',
-          { parse_mode: 'Markdown' }
+        await editSafeMarkdown(
+          ctx,
+          '❌ *Gasto descartado.*\nNo se registró ningún movimiento en tu balance.'
         );
         return;
       }
@@ -202,12 +204,13 @@ export async function callbackQueryHandler(ctx: AgykeContext): Promise<void> {
         maximumFractionDigits: 2
       });
 
-      await ctx.editMessageText(
+      await editSafeMarkdown(
+        ctx,
         `✅ Clasificado como *${label}*.\n` +
         `*Monto:* $${formattedAmount} (${queueItem.concept || 'Gasto general'}).\n` +
         `Balance actualizado.\n\n` +
         `📊 Podés ver el resumen de gastos en agyke.vercel.app`,
-        { parse_mode: 'Markdown' }
+        { reply_markup: buildQuickInlineKeyboard() }
       );
     }
   } catch (err) {

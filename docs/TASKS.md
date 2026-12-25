@@ -66,3 +66,7 @@
 - [x] Registrar `/ver_balance`, `/fijos`, `/resumen` y `setMyCommands` en `src/bot/index.ts`, `scripts/set-webhook.ts` y `web/src/app/api/telegram/setup-webhook/route.ts`.
 - [x] Limpiar atajos implícitos de texto plano en `src/bot/handlers/assisted.ts` derivando texto libre a Gemini y manteniendo intacto el flujo multimodal.
 - [x] Extender `src/tests/supabase-mock.ts`, `scripts/ts-loader.js`, crear `src/tests/bot-assistant.test.ts` y ampliar `src/tests/integration.test.ts`.
+- [x] `BOT-06`: Subir timeout de `webhookCallback` en `grammY` a `55s` (`src/bot/webhook-config.ts`, `web/src/app/api/telegram/webhook/route.ts`), reutilizar instancia a nivel de módulo, agregar `AbortSignal.timeout(15_000)` en `downloadTelegramFile` (`src/bot/handlers/assisted.ts`) y cubrir con `src/tests/webhook-config.test.ts`.
+- [x] `BOT-07`: Reordenar `getCandidateModels()` priorizando `gemini-flash-lite-latest` y `gemini-3-flash-preview` con deduplicación y cubrir en `src/tests/multimodal/limits.test.ts`.
+- [x] `BOT-08`: Migrar todos los handlers de Telegram a `replySafeMarkdown` / `editSafeMarkdown` (soportando `InlineKeyboard | Keyboard` y retorno `{ message_id }`).
+- [x] `BOT-09`: Agregar `/menu` (`/accesos`), `QUICK_REPLY_BUTTONS` (`ReplyKeyboard` persistente), `buildQuickInlineKeyboard()` con URL al dashboard, cubrir con `src/tests/quick-actions.test.ts` e `integration.test.ts`, y sincronizar `setMyCommands` en vivo en Telegram.

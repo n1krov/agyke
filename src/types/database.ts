@@ -160,7 +160,7 @@ export type FixedExpenseCategory =
   | 'Seguros'
   | 'Otros';
 
-export type FixedPaymentMode = 'settled' | 'with_debt';
+export type FixedPaymentMode = 'settled' | 'shared' | 'with_debt';
 
 export type FixedExpenseDueStatus = 'paid' | 'overdue' | 'due_soon' | 'upcoming';
 

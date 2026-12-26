@@ -92,7 +92,7 @@ CREATE TABLE IF NOT EXISTS fixed_expense_payments (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     fixed_expense_id UUID NOT NULL REFERENCES fixed_expenses(id) ON DELETE CASCADE,
     period_month TEXT NOT NULL CHECK (period_month ~ '^[0-9]{4}-[0-9]{2}$'),
-    payment_mode TEXT NOT NULL CHECK (payment_mode IN ('settled', 'with_debt')),
+    payment_mode TEXT NOT NULL CHECK (payment_mode IN ('settled', 'shared', 'with_debt')),
     paid_amount NUMERIC(12, 2) NOT NULL CHECK (paid_amount > 0),
     debt_amount NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (debt_amount >= 0),
     payer_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -102,6 +102,14 @@ CREATE TABLE IF NOT EXISTS fixed_expense_payments (
     paid_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     CONSTRAINT unique_fixed_expense_period UNIQUE (fixed_expense_id, period_month)
 );
+
+-- Migración idempotente para habilitar modalidad 'shared' (ambos 50/50 sin deuda)
+ALTER TABLE fixed_expense_payments
+DROP CONSTRAINT IF EXISTS fixed_expense_payments_payment_mode_check;
+
+ALTER TABLE fixed_expense_payments
+ADD CONSTRAINT fixed_expense_payments_payment_mode_check
+CHECK (payment_mode IN ('settled', 'shared', 'with_debt'));
 
 CREATE INDEX IF NOT EXISTS idx_fixed_expense_payments_period
     ON fixed_expense_payments(period_month);

@@ -70,3 +70,4 @@
 - [x] `BOT-07`: Reordenar `getCandidateModels()` priorizando `gemini-flash-lite-latest` y `gemini-3-flash-preview` con deduplicación y cubrir en `src/tests/multimodal/limits.test.ts`.
 - [x] `BOT-08`: Migrar todos los handlers de Telegram a `replySafeMarkdown` / `editSafeMarkdown` (soportando `InlineKeyboard | Keyboard` y retorno `{ message_id }`).
 - [x] `BOT-09`: Agregar `/menu` (`/accesos`), `QUICK_REPLY_BUTTONS` (`ReplyKeyboard` persistente), `buildQuickInlineKeyboard()` con URL al dashboard, cubrir con `src/tests/quick-actions.test.ts` e `integration.test.ts`, y sincronizar `setMyCommands` en vivo en Telegram.
+- [x] `UI-99` / `UI-100`: Agregar modalidad `shared` (**Ambos 50/50 sin deuda**) en Gastos Fijos (`supabase/schema.sql`, `fixed-expenses.ts`, `fixed-expenses-db.ts`, `api/fixed-expenses/[id]/pay/route.ts`, `FixedExpensePaymentModal.tsx`, `FixedExpenseCard.tsx`, `web/src/app/fijos/page.tsx`, `src/bot/commands/fijos.ts`) con tests unitarios e integración.

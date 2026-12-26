@@ -5,6 +5,7 @@ import {
   buildMonthlyFixedExpenseItems,
   computeEffectiveDueDate,
   computeFixedExpenseDueStatus,
+  isSharedFixedPayment,
   summarizeMonthlyFixedExpenses,
   validateFixedExpenseInput,
 } from '../services/fixed-expenses';
@@ -278,5 +279,114 @@ describe('Fixed Expenses Pure Engine & Accounting Invariants (Fase 18)', () => {
     assert.equal(summary.overdueCount, 1);
     assert.equal(summary.totalDebtGenerated, 50000);
     assert.equal(summary.nextDueItem?.name, 'Expensas');
+  });
+
+  it('modo Ambos 50/50 (shared) divide el gasto entre los dos usuarios sin generar deuda ni doble conteo', () => {
+    const res = buildFixedExpensePaymentTransactions({
+      expenseName: 'Alquiler',
+      periodMonth: '2026-12',
+      paymentMode: 'shared',
+      paidAmount: 600000,
+      payerUserId: 'u1',
+      counterpartUserId: 'u2',
+    });
+
+    assert.equal(res.valid, true);
+    assert.equal(res.value?.sanitizedPaidAmount, 600000);
+    assert.equal(res.value?.sanitizedDebtAmount, 0);
+    const txs = res.value!.transactions;
+    assert.equal(txs.length, 2);
+
+    const [txA, txB] = txs;
+    assert.equal(txA.user_id, 'u1');
+    assert.equal(txA.role, 'primary');
+    assert.equal(txA.amount, 300000);
+    assert.equal(txA.classification, '50');
+    assert.equal(txA.debt_impact, 150000);
+    assert.equal(txA.debt_impact, expectedDebtImpact(txA.amount, txA.classification));
+
+    assert.equal(txB.user_id, 'u2');
+    assert.equal(txB.role, 'debt');
+    assert.equal(txB.amount, 300000);
+    assert.equal(txB.classification, '50');
+    assert.equal(txB.debt_impact, 150000);
+    assert.equal(txB.debt_impact, expectedDebtImpact(txB.amount, txB.classification));
+
+    assert.equal(txA.amount + txB.amount, 600000);
+    assert.equal(txA.debt_impact - txB.debt_impact, 0);
+  });
+
+  it('modo Ambos 50/50 (shared) preserva la suma exacta con centavos impares y valida contraparte', () => {
+    const odd = buildFixedExpensePaymentTransactions({
+      expenseName: 'Alquiler',
+      periodMonth: '2026-12',
+      paymentMode: 'shared',
+      paidAmount: 100.01,
+      payerUserId: 'u1',
+      counterpartUserId: 'u2',
+    });
+    assert.equal(odd.valid, true);
+    const [txA, txB] = odd.value!.transactions;
+    assert.equal(txA.amount, 50.01);
+    assert.equal(txB.amount, 50);
+    assert.equal(Math.round((txA.amount + txB.amount) * 100) / 100, 100.01);
+
+    assert.equal(
+      buildFixedExpensePaymentTransactions({
+        expenseName: 'Alquiler',
+        periodMonth: '2026-12',
+        paymentMode: 'shared',
+        paidAmount: 600000,
+        payerUserId: 'u1',
+      }).valid,
+      false
+    );
+
+    assert.equal(
+      buildFixedExpensePaymentTransactions({
+        expenseName: 'Alquiler',
+        periodMonth: '2026-12',
+        paymentMode: 'shared',
+        paidAmount: 600000,
+        payerUserId: 'u1',
+        counterpartUserId: 'u1',
+      }).valid,
+      false
+    );
+  });
+
+  it('isSharedFixedPayment detecta modo shared explícito y fallback legacy settled con 2 txs', () => {
+    assert.equal(
+      isSharedFixedPayment({
+        payment_mode: 'shared',
+        debt_amount: 0,
+        debt_transaction_id: 'tx-2',
+      }),
+      true
+    );
+    assert.equal(
+      isSharedFixedPayment({
+        payment_mode: 'settled',
+        debt_amount: 0,
+        debt_transaction_id: 'tx-2',
+      }),
+      true
+    );
+    assert.equal(
+      isSharedFixedPayment({
+        payment_mode: 'settled',
+        debt_amount: 0,
+        debt_transaction_id: null,
+      }),
+      false
+    );
+    assert.equal(
+      isSharedFixedPayment({
+        payment_mode: 'with_debt',
+        debt_amount: 50000,
+        debt_transaction_id: 'tx-2',
+      }),
+      false
+    );
   });
 });

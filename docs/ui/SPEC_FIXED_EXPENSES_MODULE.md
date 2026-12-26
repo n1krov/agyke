@@ -14,9 +14,10 @@ Los usuarios comparten gastos fijos recurrentes del hogar (alquiler, expensas, l
 1. **Página dedicada `/fijos`** integrada en la navegación global (`HeaderBar` y `MobileBottomDock`).
 2. **ABM completo (Crear, Editar, Pausar/Activar y Eliminar)** de gastos fijos desde la web.
 3. **Vista mensual con vencimientos** (selector de mes `YYYY-MM`, KPIs de total proyectado / pagado / pendiente y estado visual por vencimiento).
-4. **Registro de pago directo hacia el libro de Agyke (`transactions`) con dos modalidades explícitas:**
-   - **`Pagado`** (sin deuda: ambos pusieron su parte equilibrada; registra el gasto en Agyke con impacto `$0` en `net_balance`).
-   - **`Pagado con diferencia / deuda`** (uno ayudó a completar la parte del otro; registra el gasto total en Agyke **sin doble conteo** e impacta en `net_balance` exactamente por la diferencia cubierta).
+4. **Registro de pago directo hacia el libro de Agyke (`transactions`) con tres modalidades explícitas:**
+   - **`Ambos (50/50)` (`payment_mode = 'shared'`)**: Ambos pusieron su mitad equilibrada; registra **2 transacciones `'50'`** (`M/2` para cada usuario) con impacto neto `$0` en `net_balance`, reflejando correctamente el aporte de cada uno en todos los gráficos y analíticas.
+   - **`Solo uno` (`payment_mode = 'settled'`)**: Un solo usuario pagó el total sin generar deuda (`classification = '0'`, `debt_impact = 0`).
+   - **`Pagado con diferencia / deuda` (`payment_mode = 'with_debt'`)**: Uno ayudó a completar la parte del otro; registra el gasto total en Agyke **sin doble conteo** e impacta en `net_balance` exactamente por la diferencia cubierta.
 5. **Reversión segura ("Deshacer pago")** en caso de error humano del mes en curso.
 
 ### Fuera de Alcance en Fase 18 (Registrado en Backlog)
@@ -48,6 +49,22 @@ Los usuarios comparten gastos fijos recurrentes del hogar (alquiler, expensas, l
 **Verificación de invariantes:**
 - Suma registrada en gastos (`Σ amount`): **`M`**
 - Impacto en `net_balance` (`Σ debt_impact`): **`$0`** (sin deuda de nadie).
+
+---
+
+### 2.1.bis. Modalidad `"Ambos (50/50)"` (`payment_mode = 'shared'`) — Fase 23 (`UI-99`, `UI-100`)
+**Semántica:** Ambos usuarios pagaron su mitad del gasto fijo (ej. alquiler). No genera deuda neta (`$0`), pero **sí debe imputar la mitad exacta a cada usuario** en gráficos por usuario, evolución acumulada, cara a cara 50/50 y analítica por etiquetas (`Solo 50/50`).
+
+**Transacciones generadas en `transactions` (2 txs atómicas):**
+- `halfA = roundMoney(M / 2)` y `halfB = roundMoney(M - halfA)` (garantiza suma exacta incluso con centavos impares).
+1. **Primaria (`primary_transaction_id`):** `user_id = payerUserId`, `amount = halfA`, `classification = '50'`, `debt_impact = roundMoney(halfA / 2)`, `concept = [Fijo] <Nombre> (<Mes>) · Parte 50%`.
+2. **Contraparte (`debt_transaction_id`):** `user_id = counterpartUserId`, `amount = halfB`, `classification = '50'`, `debt_impact = roundMoney(halfB / 2)`, `concept = [Fijo] <Nombre> (<Mes>) · Parte 50%`.
+
+**Verificación de invariantes:**
+- Suma registrada en gastos (`Σ amount`): **`halfA + halfB = M`** (cero doble conteo).
+- Impacto neto en `net_balance`: **`+(halfA / 2) - (halfB / 2) = $0`** (para montos pares, deuda exactamente cero).
+- Reversión (`DELETE /api/fixed-expenses/[id]/pay`): elimina ambas transacciones porque ambas IDs se guardan en `primary_transaction_id` y `debt_transaction_id`.
+- Compatibilidad cero-downtime: `isSharedFixedPayment(payment)` detecta tanto `payment_mode === 'shared'` como el fallback `payment_mode === 'settled' && Boolean(debt_transaction_id) && debt_amount === 0` si la restricción CHECK en Postgres aún no fue migrada (`23514`).
 
 ---
 
@@ -113,7 +130,7 @@ CREATE TABLE IF NOT EXISTS fixed_expense_payments (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     fixed_expense_id UUID NOT NULL REFERENCES fixed_expenses(id) ON DELETE CASCADE,
     period_month TEXT NOT NULL CHECK (period_month ~ '^[0-9]{4}-[0-9]{2}$'),
-    payment_mode TEXT NOT NULL CHECK (payment_mode IN ('settled', 'with_debt')),
+    payment_mode TEXT NOT NULL CHECK (payment_mode IN ('settled', 'shared', 'with_debt')),
     paid_amount NUMERIC(12, 2) NOT NULL CHECK (paid_amount > 0),
     debt_amount NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (debt_amount >= 0),
     payer_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -150,7 +167,7 @@ export type FixedExpenseCategory =
   | 'Seguros'
   | 'Otros';
 
-export type FixedPaymentMode = 'settled' | 'with_debt';
+export type FixedPaymentMode = 'settled' | 'shared' | 'with_debt';
 
 export type FixedExpenseDueStatus = 'paid' | 'overdue' | 'due_soon' | 'upcoming';
 

@@ -6,6 +6,7 @@ import {
   fetchMonthlyFixedExpensesSnapshot,
   recordFixedExpensePaymentFromBot,
 } from '../../services/fixed-expenses-db';
+import { isSharedFixedPayment } from '../../services/fixed-expenses';
 import type { FixedExpense, FixedExpenseMonthlyItem, FixedPaymentMode, User } from '../../types/database';
 import { editSafeMarkdown, replySafeMarkdown } from './catalog';
 
@@ -82,10 +83,12 @@ export async function buildFijosView(monthKey: string): Promise<{
     const safeName = cleanInlineText(item.name);
     const dayLabel = `Día ${item.due_day}`;
     if (item.payment) {
+      const shared = isSharedFixedPayment(item.payment);
       const payer = usersById.get(item.payment.payer_user_id);
-      const payerTag = payer ? ` · ${cleanInlineText(payer.name)}` : '';
-      const modeLabel =
-        item.payment.payment_mode === 'settled'
+      const payerTag = !shared && payer ? ` · ${cleanInlineText(payer.name)}` : '';
+      const modeLabel = shared
+        ? 'ambos 50/50'
+        : item.payment.payment_mode === 'settled'
           ? 'saldado'
           : `deuda ${formatArs(item.payment.debt_amount)}`;
       lines.push(
@@ -230,9 +233,11 @@ export async function handleFijosCallback(
       const amount = Number(expense.amount);
       const half = amount / 2;
       const confirmKeyboard = new InlineKeyboard()
-        .text('✅ Pagado (sin deuda)', `fijo:pay:${expense.id}:${monthKey}:s`)
+        .text(`🤝 Ambos 50/50 (${formatArs(half)} c/u)`, `fijo:pay:${expense.id}:${monthKey}:b`)
         .row()
-        .text(`⚖️ Pagado 50/50 (${formatArs(half)})`, `fijo:pay:${expense.id}:${monthKey}:h`)
+        .text('✅ Pagó 1 solo (sin deuda)', `fijo:pay:${expense.id}:${monthKey}:s`)
+        .row()
+        .text(`⚖️ Pagué yo 50/50 (${formatArs(half)})`, `fijo:pay:${expense.id}:${monthKey}:h`)
         .row()
         .text(`💚 Favor 100% (${formatArs(amount)})`, `fijo:pay:${expense.id}:${monthKey}:f`)
         .row()
@@ -285,10 +290,14 @@ export async function handleFijosCallback(
       let debtAmount: number | undefined;
       let modeLabel: string;
 
-      if (modeCode === 's') {
+      if (modeCode === 'b') {
+        paymentMode = 'shared';
+        debtAmount = 0;
+        modeLabel = 'Ambos pagaron (50/50 sin deuda)';
+      } else if (modeCode === 's') {
         paymentMode = 'settled';
         debtAmount = 0;
-        modeLabel = 'Pagado (sin deuda)';
+        modeLabel = 'Pagó 1 solo (sin deuda)';
       } else if (modeCode === 'h') {
         paymentMode = 'with_debt';
         debtAmount = amount / 2;

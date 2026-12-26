@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { X, CheckCircle2, Scale, Info } from 'lucide-react';
+import { X, CheckCircle2, Scale, Info, Users } from 'lucide-react';
 import { formatMonthLabels } from '@/shared/lib/ledger-period';
 import { getUserDisplayName } from '../../lib/user-display';
 import { UserAvatar } from '../UserAvatar';
@@ -17,6 +17,7 @@ export interface FixedExpensePaymentSubmitPayload {
   paid_amount: number;
   debt_amount?: number;
   payer_user_id: string;
+  counterpart_user_id?: string;
   notes?: string | null;
 }
 
@@ -48,6 +49,9 @@ export const FixedExpensePaymentModal: React.FC<
       : ''
   );
   const [payerUserId, setPayerUserId] = useState<string>(defaultPayer);
+  const [counterpartSelection, setCounterpartSelection] = useState<string>(
+    users.find((u) => u.id !== defaultPayer)?.id || ''
+  );
   const [notes, setNotes] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,16 +76,22 @@ export const FixedExpensePaymentModal: React.FC<
     [users, payerUserId]
   );
 
-  const counterpartUser = useMemo(
-    () => users.find((u) => u.id !== payerUserId) || null,
-    [users, payerUserId]
-  );
+  const counterpartUser = useMemo(() => {
+    if (counterpartSelection && counterpartSelection !== payerUserId) {
+      const explicit = users.find((u) => u.id === counterpartSelection);
+      if (explicit) return explicit;
+    }
+    return users.find((u) => u.id !== payerUserId) || null;
+  }, [users, payerUserId, counterpartSelection]);
 
   const payerDisplayName = getUserDisplayName(selectedPayer, 'Usuario');
   const counterpartDisplayName = getUserDisplayName(
     counterpartUser,
     'el otro integrante'
   );
+
+  const halfA = Math.round((parsedPaidAmount / 2) * 100) / 100;
+  const halfB = Math.round((parsedPaidAmount - halfA) * 100) / 100;
 
   const handleSetHalfDifference = () => {
     if (parsedPaidAmount > 0) {
@@ -103,6 +113,13 @@ export const FixedExpensePaymentModal: React.FC<
       return;
     }
 
+    if (mode === 'shared') {
+      if (!counterpartUser) {
+        setError('Se necesitan dos usuarios registrados para dividir 50/50.');
+        return;
+      }
+    }
+
     if (mode === 'with_debt') {
       if (parsedDebtAmount <= 0) {
         setError('Ingresá el monto de diferencia a favor (> $0).');
@@ -122,6 +139,8 @@ export const FixedExpensePaymentModal: React.FC<
         paid_amount: parsedPaidAmount,
         debt_amount: mode === 'with_debt' ? parsedDebtAmount : 0,
         payer_user_id: payerUserId,
+        counterpart_user_id:
+          mode === 'shared' ? counterpartUser?.id : undefined,
         notes: notes.trim() || null,
       });
       onClose();
@@ -173,31 +192,43 @@ export const FixedExpensePaymentModal: React.FC<
             </div>
           )}
 
-          {/* Mode Selector Tabs */}
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)]">
+          {/* Mode Selector Tabs (3 modalities) */}
+          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)]">
+            <button
+              type="button"
+              onClick={() => setMode('shared')}
+              className={`flex flex-col sm:flex-row items-center justify-center gap-1 py-2 px-2 rounded-lg text-[11px] font-mono transition-all cursor-pointer ${
+                mode === 'shared'
+                  ? 'bg-[var(--surface)] text-[var(--text-primary)] font-semibold shadow-sm border border-[var(--border-hairline)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5 text-indigo-500 shrink-0" strokeWidth={1.75} />
+              <span>Ambos 50/50</span>
+            </button>
             <button
               type="button"
               onClick={() => setMode('settled')}
-              className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-mono transition-all cursor-pointer ${
+              className={`flex flex-col sm:flex-row items-center justify-center gap-1 py-2 px-2 rounded-lg text-[11px] font-mono transition-all cursor-pointer ${
                 mode === 'settled'
                   ? 'bg-[var(--surface)] text-[var(--text-primary)] font-semibold shadow-sm border border-[var(--border-hairline)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" strokeWidth={1.75} />
-              <span>Pagado (Sin deuda)</span>
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" strokeWidth={1.75} />
+              <span>Solo uno</span>
             </button>
             <button
               type="button"
               onClick={() => setMode('with_debt')}
-              className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-mono transition-all cursor-pointer ${
+              className={`flex flex-col sm:flex-row items-center justify-center gap-1 py-2 px-2 rounded-lg text-[11px] font-mono transition-all cursor-pointer ${
                 mode === 'with_debt'
                   ? 'bg-[var(--surface)] text-[var(--text-primary)] font-semibold shadow-sm border border-[var(--border-hairline)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Scale className="w-3.5 h-3.5 text-amber-500" strokeWidth={1.75} />
-              <span>Con diferencia</span>
+              <Scale className="w-3.5 h-3.5 text-amber-500 shrink-0" strokeWidth={1.75} />
+              <span>Con dif.</span>
             </button>
           </div>
 
@@ -222,35 +253,103 @@ export const FixedExpensePaymentModal: React.FC<
             />
           </div>
 
-          {/* User Selector */}
-          <div>
-            <span className="block text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-              {mode === 'with_debt'
-                ? '¿Quién puso la diferencia / ayudó a completar?'
-                : '¿Quién registra el pago en Agyke?'}
-            </span>
-            <div className="grid grid-cols-2 gap-2">
-              {users.map((u) => {
-                const name = getUserDisplayName(u, 'Usuario');
-                const active = payerUserId === u.id;
-                return (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() => setPayerUserId(u.id)}
-                    className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs font-mono transition-all cursor-pointer ${
-                      active
-                        ? 'border-[var(--text-primary)] bg-[var(--surface-subtle)] text-[var(--text-primary)] font-semibold'
-                        : 'border-[var(--border-hairline)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'
-                    }`}
+          {/* Participants / User Selector */}
+          {mode === 'shared' ? (
+            <div className="space-y-2">
+              <span className="block text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                Reparto equitativo (50% cada uno, sin deuda)
+              </span>
+              {users.length < 2 ? (
+                <div className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs">
+                  Se necesitan al menos 2 usuarios registrados para usar la modalidad compartida.
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="p-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] flex items-center gap-2.5">
+                    <UserAvatar name={payerDisplayName} size="sm" />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                        {payerDisplayName}
+                      </div>
+                      <div className="text-xs font-mono font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                        ${halfA.toLocaleString('es-AR')}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] flex items-center gap-2.5">
+                    <UserAvatar name={counterpartDisplayName} size="sm" />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                        {counterpartDisplayName}
+                      </div>
+                      <div className="text-xs font-mono font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                        ${halfB.toLocaleString('es-AR')}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {users.length > 2 && (
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <select
+                    aria-label="Primer participante"
+                    value={payerUserId}
+                    onChange={(e) => setPayerUserId(e.target.value)}
+                    className="px-2.5 py-2 rounded-lg bg-[var(--surface)] border border-[var(--border-hairline)] text-xs font-mono text-[var(--text-primary)]"
                   >
-                    <UserAvatar name={name} size="sm" />
-                    <span className="truncate">{name}</span>
-                  </button>
-                );
-              })}
+                    {users.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {getUserDisplayName(u, 'Usuario')}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Segundo participante"
+                    value={counterpartUser?.id || ''}
+                    onChange={(e) => setCounterpartSelection(e.target.value)}
+                    className="px-2.5 py-2 rounded-lg bg-[var(--surface)] border border-[var(--border-hairline)] text-xs font-mono text-[var(--text-primary)]"
+                  >
+                    {users
+                      .filter((u) => u.id !== payerUserId)
+                      .map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {getUserDisplayName(u, 'Usuario')}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
             </div>
-          </div>
+          ) : (
+            <div>
+              <span className="block text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+                {mode === 'with_debt'
+                  ? '¿Quién puso la diferencia / ayudó a completar?'
+                  : '¿Quién pagó este gasto?'}
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                {users.map((u) => {
+                  const name = getUserDisplayName(u, 'Usuario');
+                  const active = payerUserId === u.id;
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      onClick={() => setPayerUserId(u.id)}
+                      className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs font-mono transition-all cursor-pointer ${
+                        active
+                          ? 'border-[var(--text-primary)] bg-[var(--surface-subtle)] text-[var(--text-primary)] font-semibold'
+                          : 'border-[var(--border-hairline)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'
+                      }`}
+                    >
+                      <UserAvatar name={name} size="sm" />
+                      <span className="truncate">{name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Difference Amount (only for with_debt) */}
           {mode === 'with_debt' && (
@@ -314,17 +413,38 @@ export const FixedExpensePaymentModal: React.FC<
               <Info className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Impacto en Agyke</span>
             </div>
-            {mode === 'settled' ? (
+            {mode === 'shared' ? (
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                Se registrará el gasto de{' '}
+                Se crearán 2 movimientos{' '}
+                <strong className="font-mono text-[var(--text-primary)]">50/50</strong>:{' '}
+                <strong className="font-mono text-[var(--text-primary)] tabular-nums">
+                  ${halfA.toLocaleString('es-AR')}
+                </strong>{' '}
+                para <strong>{payerDisplayName}</strong> y{' '}
+                <strong className="font-mono text-[var(--text-primary)] tabular-nums">
+                  ${halfB.toLocaleString('es-AR')}
+                </strong>{' '}
+                para <strong>{counterpartDisplayName}</strong> (total{' '}
                 <strong className="font-mono text-[var(--text-primary)] tabular-nums">
                   ${parsedPaidAmount.toLocaleString('es-AR')}
-                </strong>{' '}
-                en el libro de movimientos con{' '}
+                </strong>
+                ,{' '}
+                <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+                  $0 de deuda
+                </strong>
+                ). Los gráficos reflejarán la mitad real de cada uno.
+              </p>
+            ) : mode === 'settled' ? (
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                Se registrará el 100% ({' '}
+                <strong className="font-mono text-[var(--text-primary)] tabular-nums">
+                  ${parsedPaidAmount.toLocaleString('es-AR')}
+                </strong>
+                ) como gasto personal de <strong>{payerDisplayName}</strong> con{' '}
                 <strong className="font-mono text-emerald-600 dark:text-emerald-400">
                   $0 de impacto en deuda
-                </strong>{' '}
-                (pago equilibrado entre ambos).
+                </strong>
+                . Usalo solo si lo pagó 1 persona sin compartir.
               </p>
             ) : (
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -361,16 +481,26 @@ export const FixedExpensePaymentModal: React.FC<
             </button>
             <button
               type="submit"
-              disabled={submitting || users.length === 0}
+              disabled={
+                submitting ||
+                users.length === 0 ||
+                (mode === 'shared' && users.length < 2)
+              }
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 cursor-pointer"
             >
-              <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+              {mode === 'shared' ? (
+                <Users className="w-3.5 h-3.5" strokeWidth={1.75} />
+              ) : (
+                <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+              )}
               <span>
                 {submitting
                   ? 'Registrando...'
-                  : mode === 'settled'
-                    ? 'Confirmar Pagado'
-                    : 'Confirmar con Diferencia'}
+                  : mode === 'shared'
+                    ? 'Confirmar Ambos (50/50)'
+                    : mode === 'settled'
+                      ? 'Confirmar Solo uno'
+                      : 'Confirmar con Diferencia'}
               </span>
             </button>
           </div>

@@ -231,9 +231,11 @@ export default function FixedExpensesPage() {
     setBannerMessage({
       type: 'success',
       text:
-        payload.payment_mode === 'settled'
-          ? `"${expense.name}" marcado como pagado ($${payload.paid_amount.toLocaleString('es-AR')} sin deuda).`
-          : `"${expense.name}" pagado con diferencia de $${(payload.debt_amount || 0).toLocaleString('es-AR')}. Balance actualizado.`,
+        payload.payment_mode === 'shared'
+          ? `"${expense.name}" registrado como compartido 50/50 ($${(Math.round((payload.paid_amount / 2) * 100) / 100).toLocaleString('es-AR')} cada uno, sin deuda).`
+          : payload.payment_mode === 'settled'
+            ? `"${expense.name}" marcado como pagado por 1 solo ($${payload.paid_amount.toLocaleString('es-AR')} sin deuda).`
+            : `"${expense.name}" pagado con diferencia de $${(payload.debt_amount || 0).toLocaleString('es-AR')}. Balance actualizado.`,
     });
     await fetchFixedExpenses(selectedMonth);
   };

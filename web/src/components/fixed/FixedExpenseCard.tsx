@@ -10,7 +10,9 @@ import {
   AlertTriangle,
   Clock,
   Calendar,
+  Users,
 } from 'lucide-react';
+import { isSharedFixedPayment } from '@/shared/services/fixed-expenses';
 import { getUserDisplayName } from '../../lib/user-display';
 import { UserAvatar } from '../UserAvatar';
 import type {
@@ -54,6 +56,14 @@ export const FixedExpenseCard: React.FC<FixedExpenseCardProps> = ({
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
             <Scale className="w-3 h-3" strokeWidth={1.75} />
             Pagado · Dif. ${Number(item.payment.debt_amount).toLocaleString('es-AR')}
+          </span>
+        );
+      }
+      if (isSharedFixedPayment(item.payment)) {
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
+            <Users className="w-3 h-3" strokeWidth={1.75} />
+            Pagado · Ambos 50/50
           </span>
         );
       }
@@ -246,7 +256,7 @@ export const FixedExpenseCard: React.FC<FixedExpenseCardProps> = ({
                     month: 'short',
                   })}
                 </strong>
-                {paymentPayer && (
+                {!isSharedFixedPayment(item.payment) && paymentPayer && (
                   <>
                     {' '}por{' '}
                     <strong className="text-[var(--text-primary)]">
@@ -255,6 +265,11 @@ export const FixedExpenseCard: React.FC<FixedExpenseCardProps> = ({
                   </>
                 )}
               </span>
+              {isSharedFixedPayment(item.payment) && (
+                <span className="text-[11px] font-mono text-indigo-700 dark:text-indigo-300">
+                  · Ambos 50/50 (${Math.round((Number(item.payment.paid_amount) / 2) * 100 / 100).toLocaleString('es-AR')} c/u · sin deuda)
+                </span>
+              )}
               {item.payment.payment_mode === 'with_debt' && (
                 <span className="text-[11px] font-mono text-amber-700 dark:text-amber-300">
                   · +${Number(item.payment.debt_amount).toLocaleString('es-AR')} a favor de{' '}
@@ -305,19 +320,27 @@ export const FixedExpenseCard: React.FC<FixedExpenseCardProps> = ({
             <span className="text-[11px] font-mono text-[var(--text-muted)]">
               Vencimiento: {item.effective_due_date}
             </span>
-            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onOpenPay(item, 'shared')}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+              >
+                <Users className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>Ambos 50/50</span>
+              </button>
               <button
                 type="button"
                 onClick={() => onOpenPay(item, 'settled')}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-0 px-3 py-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] hover:border-[var(--border-hover)] text-xs font-mono font-medium text-[var(--text-primary)] transition-colors cursor-pointer"
               >
-                <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                <span>Pagado</span>
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" strokeWidth={1.75} />
+                <span>Solo uno</span>
               </button>
               <button
                 type="button"
                 onClick={() => onOpenPay(item, 'with_debt')}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] hover:border-[var(--border-hover)] text-xs font-mono font-medium text-[var(--text-primary)] transition-colors cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-0 px-3 py-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] hover:border-[var(--border-hover)] text-xs font-mono font-medium text-[var(--text-primary)] transition-colors cursor-pointer"
               >
                 <Scale className="w-3.5 h-3.5 text-amber-500" strokeWidth={1.75} />
                 <span>Con diferencia</span>

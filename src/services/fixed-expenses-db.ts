@@ -145,6 +145,7 @@ export interface RecordFixedExpensePaymentParams {
   paymentMode: FixedPaymentMode;
   debtAmount?: number;
   payerUserId: string;
+  counterpartUserId?: string;
   notes?: string;
 }
 
@@ -222,6 +223,28 @@ export async function recordFixedExpensePaymentFromBot(
       };
     }
 
+    let counterpartUserId = params.counterpartUserId?.trim() || undefined;
+    if (params.paymentMode === 'shared' && !counterpartUserId) {
+      const { data: usersData, error: usersErr } = await supabase
+        .from('users')
+        .select('id')
+        .order('created_at', { ascending: true });
+
+      if (usersErr) {
+        console.error('[FixedExpensesDB] Error consultando contraparte:', usersErr);
+        return {
+          ok: false,
+          code: 'DB_ERROR',
+          error: 'No se pudo obtener el segundo usuario para dividir el gasto 50/50.',
+        };
+      }
+
+      const otherUser = (usersData as Array<{ id: string }> | null)?.find(
+        (u) => u.id !== payerUserId
+      );
+      counterpartUserId = otherUser?.id;
+    }
+
     const draftResult = buildFixedExpensePaymentTransactions({
       expenseName: expense.name,
       periodMonth,
@@ -229,6 +252,7 @@ export async function recordFixedExpensePaymentFromBot(
       paidAmount: Number(expense.amount),
       debtAmount: params.debtAmount,
       payerUserId,
+      counterpartUserId,
     });
 
     if (!draftResult.valid || !draftResult.value) {
@@ -285,7 +309,7 @@ export async function recordFixedExpensePaymentFromBot(
 
     const cleanNotes = params.notes?.trim() || null;
 
-    const { data: paymentData, error: paymentError } = await supabase
+    let { data: paymentData, error: paymentError } = await supabase
       .from('fixed_expense_payments')
       .insert({
         fixed_expense_id: fixedExpenseId,
@@ -300,6 +324,31 @@ export async function recordFixedExpensePaymentFromBot(
       })
       .select('*')
       .single();
+
+    // Compatibilidad cero-downtime si Postgres aún no corrió el ALTER TABLE para 'shared'
+    if (
+      paymentError &&
+      params.paymentMode === 'shared' &&
+      (paymentError as PostgrestLikeError).code === '23514'
+    ) {
+      const retry = await supabase
+        .from('fixed_expense_payments')
+        .insert({
+          fixed_expense_id: fixedExpenseId,
+          period_month: periodMonth,
+          payment_mode: 'settled',
+          paid_amount: draftResult.value.sanitizedPaidAmount,
+          debt_amount: 0,
+          payer_user_id: payerUserId,
+          primary_transaction_id: primaryTxId,
+          debt_transaction_id: debtTxId,
+          notes: cleanNotes,
+        })
+        .select('*')
+        .single();
+      paymentData = retry.data;
+      paymentError = retry.error;
+    }
 
     if (paymentError || !paymentData) {
       if (insertedTransactions.length > 0) {

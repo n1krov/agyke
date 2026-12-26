@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
   "project": "Agyke",
-  "last_updated": "2026-12-25T19:10:00-03:00",
-  "active_sprint": "Fase 22 - Rediseño Kinetic Financial Atelier en /login y Fix Tailwind v4 dark: (UI-97 a UI-98)",
+  "last_updated": "2026-12-26T01:28:00-03:00",
+  "active_sprint": "Fase 23 - Modalidad Compartido 50/50 (Ambos) en Gastos Fijos Web y Bot (UI-99 a UI-100)",
   "summary": {
-    "total": 137,
-    "done": 133,
+    "total": 139,
+    "done": 135,
     "in_progress": 0,
     "pending": 0,
     "backlog": 4
@@ -2504,6 +2504,54 @@
         "web/src/app/login/page.tsx"
       ],
       "completed_at": "2026-12-25T22:10:00Z"
+    },
+    {
+      "id": "UI-99",
+      "title": "Motor Puro, Esquema SQL, API y Tests para Pago Compartido (shared) en Gastos Fijos",
+      "domain": "core",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_FIXED_EXPENSES_MODULE.md#21bis-modalidad-ambos-5050-payment_mode--shared--fase-23-ui-99-ui-100",
+      "dependencies": ["UI-82", "BOT-03"],
+      "acceptance_criteria": [
+        "Extender FixedPaymentMode con 'shared' y CHECK idempotente en supabase/schema.sql",
+        "Generar 2 transacciones '50' (M/2 c/u) con impacto neto $0 en buildFixedExpensePaymentTransactions()",
+        "Exponer isSharedFixedPayment() y fallback resiliente ante error Postgres 23514 en API y fixed-expenses-db.ts",
+        "Cubrir invariantes matemáticas y validación con tests en src/tests/fixed-expenses.test.ts"
+      ],
+      "files_to_touch": [
+        "docs/ui/SPEC_FIXED_EXPENSES_MODULE.md",
+        "supabase/schema.sql",
+        "src/types/database.ts",
+        "web/src/types/database.ts",
+        "src/services/fixed-expenses.ts",
+        "src/services/fixed-expenses-db.ts",
+        "web/src/app/api/fixed-expenses/[id]/pay/route.ts",
+        "src/tests/fixed-expenses.test.ts"
+      ],
+      "completed_at": "2026-12-26T04:28:00Z"
+    },
+    {
+      "id": "UI-100",
+      "title": "UI Web /fijos y Bot Telegram /fijos con Modalidad Ambos (50/50)",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_FIXED_EXPENSES_MODULE.md#21bis-modalidad-ambos-5050-payment_mode--shared--fase-23-ui-99-ui-100",
+      "dependencies": ["UI-99"],
+      "acceptance_criteria": [
+        "Selector de 3 modalidades (Ambos 50/50, Solo uno, Con diferencia) en FixedExpensePaymentModal.tsx",
+        "Botones y badge Ambos 50/50 en FixedExpenseCard.tsx y mensaje en web/src/app/fijos/page.tsx",
+        "Botón fijo:pay:...:b en src/bot/commands/fijos.ts y test de integración en src/tests/integration.test.ts"
+      ],
+      "files_to_touch": [
+        "web/src/components/fixed/FixedExpensePaymentModal.tsx",
+        "web/src/components/fixed/FixedExpenseCard.tsx",
+        "web/src/app/fijos/page.tsx",
+        "src/bot/commands/fijos.ts",
+        "src/tests/integration.test.ts"
+      ],
+      "completed_at": "2026-12-26T04:28:00Z"
     }
   ]
 }

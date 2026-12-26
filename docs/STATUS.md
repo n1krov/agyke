@@ -5,10 +5,10 @@
 ---
 
 ## 1. Identificación y Estado de Git
-* **Fecha de corte:** 25 de Diciembre de 2026.
-* **Rama Activa:** `dev` (`ce03d2b` + cambios locales de Fase 22 `UI-97`/`UI-98`).
-* **Rama Base:** `dev` (`origin/dev`, `0614680`) | **Rama de Producción:** `origin/master` (`6549725`).
-* **Último Estado:** Implementación completa de Fase 22 (`UI-97` y `UI-98` - ADR-042: fix de `@custom-variant dark` en Tailwind v4 y rediseño animado *Kinetic Financial Atelier* en `/login`), 149/149 tests en verde, `typecheck`, `lint` y `build` OK, tablero `npm run board` en 133/137.
+* **Fecha de corte:** 26 de Diciembre de 2026.
+* **Rama Activa:** `dev` (`77873f3` + cambios locales de Fase 23 `UI-99`/`UI-100`).
+* **Rama Base:** `dev` (`origin/dev`, `ce03d2b`) | **Rama de Producción:** `origin/master` (`6549725`).
+* **Último Estado:** Implementación completa de Fase 23 (`UI-99` y `UI-100` - ADR-043: modalidad `shared` **"Ambos 50/50 sin deuda"** en Gastos Fijos web `/fijos` y bot Telegram `/fijos`, corrigiendo la imputación en gráficos por usuario), 153/153 tests en verde, `typecheck`, `lint` y `build` OK, tablero `npm run board` en 135/139.
 
 ---
 
@@ -24,7 +24,7 @@
 | **Serverless Webhook (`web/.../webhook`)** |  Listo | 6 tests unitarios (`BOT-06`) | `webhookCallback` a nivel de módulo con `timeoutMilliseconds: 55_000` (`maxDuration = 60`), `AbortSignal.timeout(15_000)` en descargas y `setMyCommands` en `setup-webhook` y `set-webhook.ts`. |
 | **Dashboard Frontend (`web/.../page.tsx`)** |  Listo | 0 errores ESLint | Tablas de transacciones, filtros, métricas de balance y gráficos Recharts. |
 | **Autenticación Ligera PIN (`/login`)** |  Listo | 5 tests unitarios | Tokens HMAC-SHA256, cookies httpOnly y middleware Next.js. |
-| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 133/137 tareas completadas (0 pendientes activas, 4 en backlog), verificado con `npm run board`. |
+| **Tablero de Agente (`docs/board.json`)** |  Listo | Schema 2020-12 | Tablero JSON de 135/139 tareas completadas (0 pendientes activas, 4 en backlog), verificado con `npm run board`. |
 | **Clasificador de Gastos (`/settings`)** |  Listo | 9 tests unitarios | Mazo de tarjetas apiladas para etiquetar gastos pendientes, filtro por mes o Todos, modal de alta rápida de etiqueta e indicador `"X sin clasificar"` en Libro de Movimientos. |
 | **Analítica por Etiquetas (`/analytics`)** |  Listo | 5 tests unitarios | Pestañas `General` / `Por Etiquetas`, filtro `Todos / 50/50 / Usuario`, cobertura, Ranking + MoM + Sin Clasificar y Detector de Gastos Hormiga. |
 | **Gastos Fijos (`/fijos`)** |  Listo | 7 tests unitarios | ABM web completo, vencimientos mensuales, `Pagado` (sin deuda) vs `Con diferencia` (sin doble conteo) y reversión. |
@@ -123,6 +123,10 @@
   1. **Fix de Tailwind v4 (`web/src/app/globals.css`):** Se agregó `@custom-variant dark (&:where(.dark, .dark *));` para que todas las utilidades `dark:*` respondan al toggle manual `.dark` en lugar de depender solo del sistema operativo.
   2. **Bugs y Accesibilidad en `/login` (`src/lib/login-ui.ts` + `web/src/app/login/page.tsx`):** Eliminado `pattern="[0-9]*"` que bloqueaba claves alfanuméricas, validación pura con `noValidate`, `htmlFor`/`id`, `autoComplete="current-password"`, `aria-invalid`/`aria-describedby`/`role="alert"`, `pt-safe`, targets `h-11`, limpieza segura de `setTimeout` con `useRef` y reinicio limpio del `shake` consecutivo.
   3. **Animaciones GPU Dual Theme:** Grilla de puntos con máscara radial, auras direccionales sutiles, tarjeta con spotlight de puntero y haz superior, emblema SVG de balanza con oscilación/nivelación/órbita de carga/checkmark con ripple de desbloqueo, entrada escalonada, slots de PIN con pop-in y overflow `+N`, y shimmer en el CTA, todo respetando `prefers-reduced-motion`.
+* **ADR-043 (Modalidad `shared` "Ambos 50/50 sin deuda" en Gastos Fijos Web y Telegram — Fase 23, `UI-99` y `UI-100`):** Se corrigió la anomalía contable por la cual marcar un gasto fijo compartido (ej. Alquiler) como `settled` imputaba el 100% del monto como gasto `'0'` a un solo usuario, distorsionando los gráficos por usuario y evolución acumulada aunque no generara deuda:
+  1. **Motor Puro (`src/services/fixed-expenses.ts`):** Se agregó `payment_mode: 'shared'` generando 2 transacciones `'50'` (`M/2` para cada usuario, preservando suma exacta incluso con centavos impares y delta neto `$0` en `updateBalance()`), y `isSharedFixedPayment()`.
+  2. **Compatibilidad SQL Cero-Downtime (`supabase/schema.sql`, `api/fixed-expenses/[id]/pay/route.ts`, `fixed-expenses-db.ts`):** Migración idempotente `ALTER TABLE` ampliando el `CHECK` a `('settled', 'shared', 'with_debt')` y fallback automático a `'settled'` con ambas IDs vinculadas si Postgres responde `23514`.
+  3. **Web `/fijos` y Bot `/fijos`:** Selector de 3 modalidades (`Ambos 50/50`, `Solo uno`, `Con dif.`), preview contable en vivo, badge/recibo compartido y botón Telegram `fijo:pay:...:b` (`🤝 Ambos 50/50`).
 
 ---
 
@@ -162,6 +166,7 @@
 - [x] Resiliencia de Webhook Serverless (`BOT-06` - ADR-040): `src/bot/webhook-config.ts`, timeout `grammY` subido de `10s` a `55s` (`maxDuration = 60`), `webhookCallback` a nivel de módulo en `web/src/app/api/telegram/webhook/route.ts`, `AbortSignal.timeout(15_000)` en `downloadTelegramFile` (`src/bot/handlers/assisted.ts`) y 6 tests en `src/tests/webhook-config.test.ts`.
 - [x] Priorización Gemini, Formato Seguro y Accesos Rápidos (`BOT-07` a `BOT-09` - ADR-041): `getCandidateModels()` priorizando `gemini-flash-lite-latest` y `gemini-3-flash-preview` con deduplicación, migración integral a `replySafeMarkdown`/`editSafeMarkdown`, `/menu` (`/accesos`), `ReplyKeyboard` persistente de 6 botones, `buildQuickInlineKeyboard()` con URL web, tests en `src/tests/quick-actions.test.ts` + `src/tests/integration.test.ts` y `setMyCommands` sincronizado en vivo en Telegram.
 - [x] Rediseño *Kinetic Financial Atelier* en `/login` y Fix Tailwind v4 `dark:` (`UI-97`, `UI-98` - ADR-042): `docs/ui/SPEC_LOGIN_KINETIC_REDESIGN.md`, `src/lib/login-ui.ts`, `src/tests/login-ui.test.ts`, `@custom-variant dark`, animaciones GPU en `web/src/app/globals.css` y `web/src/app/login/page.tsx`.
+- [x] Modalidad `shared` **Ambos 50/50 sin deuda** en Gastos Fijos Web y Bot (`UI-99`, `UI-100` - ADR-043): `src/services/fixed-expenses.ts`, `src/services/fixed-expenses-db.ts`, `supabase/schema.sql`, `web/src/app/api/fixed-expenses/[id]/pay/route.ts`, `FixedExpensePaymentModal.tsx`, `FixedExpenseCard.tsx`, `web/src/app/fijos/page.tsx`, `src/bot/commands/fijos.ts` y tests en `fixed-expenses.test.ts` + `integration.test.ts`.
 
 ### Pendientes del Roadmap
 - [ ] Backlog Arquitectural pospuesto (`UI-21` a `UI-24`: Gran Dashboard Fullscreen / Kiosk Mode).

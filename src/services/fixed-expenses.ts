@@ -51,6 +51,25 @@ export interface BuildFixedPaymentTransactionsParams {
   paidAmount: number;
   debtAmount?: number;
   payerUserId: string;
+  counterpartUserId?: string;
+}
+
+/**
+ * Determina si un pago registrado en fixed_expense_payments corresponde a un gasto
+ * compartido 50/50 entre ambos usuarios sin deuda neta (incluye fallback legacy
+ * `payment_mode = 'settled'` con dos transacciones vinculadas y `debt_amount = 0`).
+ */
+export function isSharedFixedPayment(
+  payment: Pick<FixedExpensePayment, 'payment_mode' | 'debt_amount' | 'debt_transaction_id'>
+): boolean {
+  if (payment.payment_mode === 'shared') {
+    return true;
+  }
+  return (
+    payment.payment_mode === 'settled' &&
+    Boolean(payment.debt_transaction_id) &&
+    Number(payment.debt_amount || 0) === 0
+  );
 }
 
 function roundMoney(value: number): number {
@@ -272,6 +291,51 @@ export function buildFixedExpensePaymentTransactions(
             classification: '0',
             debt_impact: 0,
             role: 'primary',
+          },
+        ],
+      },
+    };
+  }
+
+  if (params.paymentMode === 'shared') {
+    const counterpartUserId = params.counterpartUserId?.trim();
+    if (!counterpartUserId) {
+      return {
+        valid: false,
+        error: 'Se necesitan dos usuarios registrados para dividir el gasto 50/50.',
+      };
+    }
+    if (counterpartUserId === params.payerUserId) {
+      return {
+        valid: false,
+        error: 'Los dos participantes del pago compartido deben ser usuarios distintos.',
+      };
+    }
+
+    const halfA = roundMoney(paidAmount / 2);
+    const halfB = roundMoney(paidAmount - halfA);
+
+    return {
+      valid: true,
+      value: {
+        sanitizedPaidAmount: paidAmount,
+        sanitizedDebtAmount: 0,
+        transactions: [
+          {
+            user_id: params.payerUserId,
+            amount: halfA,
+            concept: `${baseConcept} · Parte 50%`,
+            classification: '50',
+            debt_impact: roundMoney(halfA / 2),
+            role: 'primary',
+          },
+          {
+            user_id: counterpartUserId,
+            amount: halfB,
+            concept: `${baseConcept} · Parte 50%`,
+            classification: '50',
+            debt_impact: roundMoney(halfB / 2),
+            role: 'debt',
           },
         ],
       },

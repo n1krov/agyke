@@ -33,13 +33,16 @@ export async function POST(
       paid_amount?: unknown;
       debt_amount?: unknown;
       payer_user_id?: unknown;
+      counterpart_user_id?: unknown;
       notes?: unknown;
     };
 
     const periodMonth =
       typeof body.period_month === 'string' ? body.period_month.trim() : '';
     const paymentMode: FixedPaymentMode | null =
-      body.payment_mode === 'settled' || body.payment_mode === 'with_debt'
+      body.payment_mode === 'settled' ||
+      body.payment_mode === 'shared' ||
+      body.payment_mode === 'with_debt'
         ? body.payment_mode
         : null;
     const payerUserId =
@@ -47,7 +50,7 @@ export async function POST(
 
     if (!paymentMode) {
       return NextResponse.json(
-        { error: 'Modalidad de pago inválida (settled | with_debt).' },
+        { error: 'Modalidad de pago inválida (settled | shared | with_debt).' },
         { status: 400 }
       );
     }
@@ -68,6 +71,25 @@ export async function POST(
 
     const expense = expenseData as FixedExpense;
 
+    let counterpartUserId =
+      typeof body.counterpart_user_id === 'string' &&
+      body.counterpart_user_id.trim().length > 0
+        ? body.counterpart_user_id.trim()
+        : undefined;
+
+    if (paymentMode === 'shared' && !counterpartUserId) {
+      const { data: usersData, error: usersError } = await supabase
+        .from('users')
+        .select('id')
+        .order('created_at', { ascending: true });
+
+      if (usersError) throw usersError;
+      const otherUser = (usersData as Array<{ id: string }> | null)?.find(
+        (u) => u.id !== payerUserId
+      );
+      counterpartUserId = otherUser?.id;
+    }
+
     const draftResult = buildFixedExpensePaymentTransactions({
       expenseName: expense.name,
       periodMonth,
@@ -78,6 +100,7 @@ export async function POST(
           ? Number(body.debt_amount)
           : undefined,
       payerUserId,
+      counterpartUserId,
     });
 
     if (!draftResult.valid || !draftResult.value) {
@@ -147,7 +170,7 @@ export async function POST(
 
     const rawNotes = typeof body.notes === 'string' ? body.notes.trim() : '';
 
-    const { data: paymentData, error: paymentError } = await supabase
+    let { data: paymentData, error: paymentError } = await supabase
       .from('fixed_expense_payments')
       .insert({
         fixed_expense_id: id,
@@ -162,6 +185,31 @@ export async function POST(
       })
       .select('*')
       .single();
+
+    // Compatibilidad cero-downtime si Postgres aún no corrió el ALTER TABLE para 'shared'
+    if (
+      paymentError &&
+      paymentMode === 'shared' &&
+      (paymentError as { code?: string }).code === '23514'
+    ) {
+      const retry = await supabase
+        .from('fixed_expense_payments')
+        .insert({
+          fixed_expense_id: id,
+          period_month: periodMonth,
+          payment_mode: 'settled',
+          paid_amount: draftResult.value.sanitizedPaidAmount,
+          debt_amount: 0,
+          payer_user_id: payerUserId,
+          primary_transaction_id: primaryTxId,
+          debt_transaction_id: debtTxId,
+          notes: rawNotes.length > 0 ? rawNotes : null,
+        })
+        .select('*')
+        .single();
+      paymentData = retry.data;
+      paymentError = retry.error;
+    }
 
     if (paymentError) {
       // Rollback defensivo de transacciones creadas

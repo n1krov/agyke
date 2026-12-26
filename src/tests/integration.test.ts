@@ -408,4 +408,59 @@ describe('Pruebas de Integración y Simulación Headless (Tarea 7)', () => {
     assert.ok(lastMsg && lastMsg.includes('Gasto registrado'));
     assert.ok(lastMsg && lastMsg.includes('pago_luz_2026'));
   });
+
+  it('Escenario 12: /fijos pago Ambos 50/50 (fijo:pay:...:b) divide en 2 txs 50 sin alterar balance', async () => {
+    const fixedId = '11111111-2222-4333-8444-555555555599';
+    const monthKey = getCurrentMonthKey();
+    memorySupabase.db.fixed_expenses.push({
+      id: fixedId,
+      name: 'Alquiler Test',
+      amount: 600000,
+      due_day: 10,
+      category: 'Vivienda',
+      default_payer_id: null,
+      notes: null,
+      is_active: true,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+
+    const txCountBefore = memorySupabase.db.transactions.length;
+    const balanceBefore = Number(memorySupabase.db.balances[0].net_balance);
+
+    const payData = `fijo:pay:${fixedId}:${monthKey}:b`;
+    assert.ok(Buffer.byteLength(payData, 'utf8') <= 64);
+
+    await bot.handleUpdate(
+      createCallbackQueryUpdate({
+        userId: 1001,
+        name: 'Lautaro',
+        data: payData,
+      })
+    );
+
+    const lastMsg = interceptor.getLastMessage();
+    assert.ok(lastMsg && lastMsg.includes('Gasto fijo pagado'));
+    assert.ok(lastMsg && lastMsg.includes('Ambos pagaron'));
+
+    assert.equal(memorySupabase.db.transactions.length, txCountBefore + 2);
+    const newTxs = memorySupabase.db.transactions.slice(-2);
+    assert.equal(newTxs[0].amount, 300000);
+    assert.equal(newTxs[1].amount, 300000);
+    assert.equal(newTxs[0].classification, '50');
+    assert.equal(newTxs[1].classification, '50');
+    assert.notEqual(newTxs[0].user_id, newTxs[1].user_id);
+    assert.equal(Number(memorySupabase.db.balances[0].net_balance), balanceBefore);
+
+    // Doble pago bloqueado
+    await bot.handleUpdate(
+      createCallbackQueryUpdate({
+        userId: 1001,
+        name: 'Lautaro',
+        data: payData,
+      })
+    );
+    const dupMsg = interceptor.getLastMessage();
+    assert.ok(dupMsg && dupMsg.includes('ya está marcado como pagado'));
+  });
 });

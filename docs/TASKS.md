@@ -1,5 +1,9 @@
 # TASKS.md - Roadmap Detallado de Implementación
 
+> [!NOTE]
+> Este archivo conserva únicamente una referencia histórica de las fases iniciales (Tareas 1 a 9) y la Fase 21.
+> La **fuente única vigente de tareas** es [`docs/board.json`](./board.json) (ver `npm run board`) junto con el archivo histórico [`docs/archive/board-archive.json`](./archive/board-archive.json).
+
 ### [x] Tarea 1: Estructura del Proyecto y Supabase Setup
 - [x] Inicializar proyecto Node.js con TypeScript (`npm init`, `tsconfig.json`).
 - [x] Instalar dependencias: `grammY`, `@supabase/supabase-js`, `@google/generative-ai`, `dotenv`.

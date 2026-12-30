@@ -19,12 +19,16 @@
     "active_sprint": {
       "type": "string"
     },
+    "archive_file": {
+      "type": "string"
+    },
     "summary": {
       "type": "object",
-      "required": ["total", "done", "in_progress", "pending", "backlog"],
+      "required": ["total", "done", "archived_done", "in_progress", "pending", "backlog"],
       "properties": {
         "total": { "type": "integer", "minimum": 0 },
         "done": { "type": "integer", "minimum": 0 },
+        "archived_done": { "type": "integer", "minimum": 0 },
         "in_progress": { "type": "integer", "minimum": 0 },
         "pending": { "type": "integer", "minimum": 0 },
         "backlog": { "type": "integer", "minimum": 0 }

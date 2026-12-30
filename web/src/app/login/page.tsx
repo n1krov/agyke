@@ -13,6 +13,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { ThemeToggle } from '../../components/ThemeToggle';
+import { AtelierBackdrop } from '../../components/atelier/AtelierBackdrop';
+import { AgykeBrandEmblem } from '../../components/atelier/AgykeBrandEmblem';
 import {
   validateLoginPinInput,
   getPinIndicatorState,
@@ -21,88 +23,6 @@ import {
 
 const SHAKE_DURATION_MS = 400;
 const SUCCESS_REDIRECT_DELAY_MS = 520;
-
-function AgykeScaleEmblem({
-  visualState,
-  isTyping,
-}: {
-  visualState: LoginVisualState;
-  isTyping: boolean;
-}) {
-  const isSuccess = visualState === 'success';
-  const isError = visualState === 'error';
-  const isLoading = visualState === 'loading';
-
-  const containerTone = isSuccess
-    ? 'bg-emerald-600 text-white border-emerald-500/60 dark:bg-emerald-500 dark:text-slate-950'
-    : isError
-      ? 'bg-rose-600 text-white border-rose-500/60 dark:bg-rose-500 dark:text-white'
-      : 'bg-[var(--brand-accent)] text-[var(--canvas)] border-[var(--border-hairline)]';
-
-  return (
-    <div className="relative flex items-center justify-center w-16 h-16">
-      {/* Orbital Loading Ring */}
-      {isLoading && (
-        <span
-          aria-hidden="true"
-          className="login-orbit-ring absolute inset-0 rounded-[20px] border-2 border-transparent border-t-[var(--plan-inv)] border-r-[var(--plan-inv)]/40"
-        />
-      )}
-
-      {/* Success Unlock Ripple */}
-      {isSuccess && (
-        <span
-          aria-hidden="true"
-          className="login-unlock-ripple absolute inset-1 rounded-2xl border-2 border-emerald-500"
-        />
-      )}
-
-      {/* Subtle Ambient Halo */}
-      <span
-        aria-hidden="true"
-        className={`absolute inset-1 rounded-2xl blur-md transition-colors duration-300 ${
-          isSuccess
-            ? 'bg-emerald-500/35'
-            : isError
-              ? 'bg-rose-500/30'
-              : 'bg-[var(--plan-inv)]/15'
-        }`}
-      />
-
-      {/* Core Emblem Squircle */}
-      <div
-        className={`relative w-12 h-12 rounded-2xl border flex items-center justify-center shadow-sm transition-all duration-300 ${containerTone} ${
-          isSuccess ? 'scale-105' : ''
-        }`}
-      >
-        {isSuccess ? (
-          <Check className="w-6 h-6 login-dot-pop" strokeWidth={2.4} />
-        ) : (
-          <svg
-            viewBox="0 0 24 24"
-            className="w-6 h-6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            {/* Central pillar & base */}
-            <path d="M12 3v18" />
-            <path d="M7.5 21h9" />
-            {/* Animated balance beam + pans */}
-            <g className={isTyping || isLoading ? 'login-scale-level' : 'login-scale-sway'}>
-              <path d="M3.5 7.5h17" />
-              <path d="m19.5 7.5 2.4 6.2a4 4 0 0 1-4.8 0z" />
-              <path d="m4.5 7.5 2.4 6.2a4 4 0 0 1-4.8 0z" />
-            </g>
-          </svg>
-        )}
-      </div>
-    </div>
-  );
-}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -196,19 +116,11 @@ export default function LoginPage() {
   return (
     <main className="min-h-[100dvh] bg-[var(--canvas)] text-[var(--text-primary)] relative overflow-hidden flex flex-col items-center justify-center p-4 sm:p-6 transition-colors duration-300">
       {/* Kinetic Architectural Backdrop */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="login-dot-grid absolute inset-0" />
-        <div
-          className={`absolute -top-32 -left-24 w-[32rem] h-[32rem] rounded-full transition-opacity duration-500 ${
-            isError ? 'login-aura-error' : 'login-aura-a'
-          }`}
-        />
-        <div
-          className={`absolute -bottom-36 -right-24 w-[34rem] h-[34rem] rounded-full transition-opacity duration-500 ${
-            isSuccess ? 'opacity-100' : 'opacity-90'
-          } login-aura-b`}
-        />
-      </div>
+      <AtelierBackdrop
+        variant="login"
+        tone={isError ? 'negative' : isSuccess ? 'positive' : 'default'}
+        isSuccess={isSuccess}
+      />
 
       {/* Top Bar with Session Pill & Theme Toggle */}
       <header className="fixed top-0 inset-x-0 z-20 pt-safe px-4 sm:px-6 flex items-center justify-between">
@@ -247,8 +159,9 @@ export default function LoginPage() {
 
           {/* Header & Animated Emblem */}
           <div className="login-enter-1 flex flex-col items-center text-center">
-            <AgykeScaleEmblem
-              visualState={visualState}
+            <AgykeBrandEmblem
+              size="lg"
+              state={visualState}
               isTyping={pin.length > 0 && isFocused}
             />
 

@@ -18,6 +18,10 @@ export const StatMetricCard: React.FC<StatMetricCardProps> = ({
     <div
       className="group relative overflow-hidden rounded-xl hairline-card p-4 sm:p-5 flex flex-col justify-between gap-3 hairline-card-interactive cursor-default"
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[var(--atelier-beam-color)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+      />
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] group-hover:text-[var(--text-secondary)] transition-colors truncate">
           {title}

@@ -32,6 +32,7 @@ import type {
 } from '../../types/database';
 import { HeaderBar } from '../../components/HeaderBar';
 import { MobileBottomDock } from '../../components/MobileBottomDock';
+import { AtelierBackdrop } from '../../components/atelier/AtelierBackdrop';
 import { UserAvatar } from '../../components/UserAvatar';
 import { BadgeClassification } from '../../components/BadgeClassification';
 import { TagBadge, TAG_COLOR_STYLES } from '../../components/TagBadge';
@@ -358,6 +359,8 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] relative selection:bg-neutral-800 selection:text-white dark:selection:bg-neutral-200 dark:selection:text-neutral-900 pb-28 md:pb-20 transition-colors">
+      <AtelierBackdrop variant="app" />
+
       {/* Global Header */}
       <HeaderBar
         onRefresh={fetchSettingsData}
@@ -365,9 +368,9 @@ export default function SettingsPage() {
         lastUpdated={lastUpdated}
       />
 
-      <main className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6 sm:space-y-8">
+      <main className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6 sm:space-y-8">
         {/* Encabezado y Selector de Pestañas */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="atelier-enter flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
               href="/"
@@ -642,7 +645,7 @@ export default function SettingsPage() {
                           <button
                             type="submit"
                             disabled={isSaving}
-                            className="px-3.5 py-1.5 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 cursor-pointer shrink-0 inline-flex items-center gap-1.5"
+                            className="atelier-btn-shimmer px-3.5 py-1.5 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 cursor-pointer shrink-0 inline-flex items-center gap-1.5"
                           >
                             {isSaved ? (
                               <>
@@ -835,7 +838,7 @@ export default function SettingsPage() {
                   <button
                     type="submit"
                     disabled={savingTag || !tagNameInput.trim()}
-                    className="px-4 py-2 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+                    className="atelier-btn-shimmer px-4 py-2 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 cursor-pointer inline-flex items-center gap-1.5 shrink-0"
                   >
                     {editingTagId ? (
                       <>

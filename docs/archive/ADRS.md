@@ -39,6 +39,7 @@
 | ADR-042 | UI / Auth | Rediseño *Kinetic Financial Atelier* en `/login` y fix Tailwind v4 `@custom-variant dark` (Fase 22). |
 | ADR-043 | Core / Fijos | Modalidad `shared` ("Ambos 50/50 sin deuda") en Gastos Fijos Web y Bot Telegram (Fase 23). |
 | ADR-044 | DevOps / SDD | Arquitectura de Fuente de Verdad en 2 Capas (Hot/Cold), archivo de board/ADRs y validación automatizada (Fase 24). |
+| ADR-045 | UI / Design | Extensión global del sistema *Kinetic Financial Atelier* a shell, modales y las 6 rutas autenticadas (Fase 25). |
 
 ---
 
@@ -138,3 +139,7 @@
   2. **Preservación Íntegra en `docs/archive/`:** Todo el historial de ADRs se trasladó intacto a `docs/archive/ADRS.md` con índice rápido de 1 línea. Las tareas `done` antiguas se archivan automáticamente en `docs/archive/board-archive.json` validado contra `docs/schemas/board-archive.schema.json`.
   3. **Validación y Automatización (`src/lib/board-docs.ts`):** Lógica pura compartida para recalcular `summary` (incluyendo `archived_done`), archivar de forma idempotente y validar estructura/unicidad de IDs/límites y secciones de `STATUS.md`. Se expusieron `npm run board` (resumen + validación), `npm run docs:check` (chequeo rápido CI) y `npm run board:archive` (archivado idempotente), cubiertos por `src/tests/board-docs.test.ts`.
   4. **Eliminación de Drift y Duplicación:** Se sincronizaron `GEMINI.md` (eliminando referencia a `gemini-1.5-flash` y checklists duplicados) y se agregaron notas de contexto histórico en `docs/TASKS.md` y `docs/ARCHITECTURE.md`.
+* **ADR-045 (Extensión Global del Sistema *Kinetic Financial Atelier* — Fase 25, `UI-101` a `UI-105`):** Tras validar `/login` en Fase 22, se unificó el lenguaje visual de todo el sitio web en [`docs/ui/SPEC_KINETIC_FINANCIAL_ATELIER_SITEWIDE.md`](../ui/SPEC_KINETIC_FINANCIAL_ATELIER_SITEWIDE.md) sin añadir dependencias:
+  1. **Tokens y CSS Global (`web/src/app/globals.css`):** Variables semánticas `--atelier-*` en `:root` y `.dark` (manteniendo `--login-*` como aliases), `.hairline-card` frosted con `--atelier-card-shadow`, y utilidades `.atelier-*` (grillas de puntos, auras GPU, spotlight, `.atelier-beam`, `.atelier-header-surface`, `.atelier-dock-surface`, `.atelier-modal-surface`, `.atelier-btn-shimmer`, `.atelier-enter*`, `.atelier-status-pulse`), todas cubiertas por `prefers-reduced-motion: reduce`.
+  2. **Helper Puro y Primitivos Compartidos (`src/lib/atelier-theme.ts` + `web/src/components/atelier/`):** `AtelierBackdrop` (`app` / `login`), `AgykeBrandEmblem` (`sm` / `lg` reutilizado en `HeaderBar`, `/analytics` y `/login`) y `AtelierSpotlightCard` (puntero reactivo + haz superior), con tests en `src/tests/atelier-theme.test.ts`.
+  3. **Cobertura Homogénea en Todo el Sitio:** Upgrade del shell (`HeaderBar`, `MobileBottomDock`), `MasterBalanceHero`, `StatMetricCard`, los 4 modales/drawer (`TransactionDetailDrawer`, `FixedExpensePaymentModal`, `FixedExpenseFormModal`, `CreateTagModal`) y las 6 rutas autenticadas (`/`, `/analytics`, `/fijos`, `/plan`, `/muro`, `/settings`, más `PlanHero`, `FixedExpenseCard` y `ExpenseClassifierDeck`).

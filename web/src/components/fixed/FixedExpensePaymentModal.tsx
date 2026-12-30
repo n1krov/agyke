@@ -155,7 +155,7 @@ export const FixedExpensePaymentModal: React.FC<
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 dark:bg-black/65 backdrop-blur-sm p-0 sm:p-4"
       onClick={onClose}
     >
       <div
@@ -163,8 +163,9 @@ export const FixedExpensePaymentModal: React.FC<
         aria-modal="true"
         aria-label={`Registrar pago de ${expense.name}`}
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col"
+        className="relative w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl atelier-modal-surface atelier-modal-in overflow-hidden max-h-[92dvh] flex flex-col"
       >
+        <div aria-hidden="true" className="atelier-beam" />
         {/* Header */}
         <div className="px-5 py-4 border-b border-[var(--border-hairline)] flex items-center justify-between gap-3">
           <div>
@@ -486,7 +487,7 @@ export const FixedExpensePaymentModal: React.FC<
                 users.length === 0 ||
                 (mode === 'shared' && users.length < 2)
               }
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 cursor-pointer"
+              className="atelier-btn-shimmer inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 cursor-pointer"
             >
               {mode === 'shared' ? (
                 <Users className="w-3.5 h-3.5" strokeWidth={1.75} />

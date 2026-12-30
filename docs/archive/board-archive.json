@@ -1,8 +1,8 @@
 {
   "version": "2.0.0",
   "project": "Agyke",
-  "last_archived_at": "2026-12-30T17:45:30.765Z",
-  "total_archived": 129,
+  "last_archived_at": "2026-12-30T17:59:55.108Z",
+  "total_archived": 134,
   "tasks": [
     {
       "id": "CORE-01",
@@ -2762,6 +2762,136 @@
         "src/tests/multimodal/limits.test.ts"
       ],
       "completed_at": "2026-12-25T21:55:00Z"
+    },
+    {
+      "id": "BOT-08",
+      "title": "Migrar Handlers de Telegram a replySafeMarkdown / editSafeMarkdown",
+      "domain": "bot",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md#8-priorización-de-modelos-gemini-bot-07-formato-seguro-integral-bot-08-y-accesos-rápidos-bot-09",
+      "dependencies": [
+        "BOT-05"
+      ],
+      "acceptance_criteria": [
+        "replySafeMarkdown acepta InlineKeyboard | Keyboard y retorna { message_id } | undefined",
+        "Reemplazar parse_mode Markdown directo en assisted.ts, gasto.ts, callback.ts, saldo.ts, help.ts e index.ts",
+        "Evitar fallos 400 can't parse entities ante conceptos con guiones bajos o asteriscos"
+      ],
+      "files_to_touch": [
+        "src/bot/commands/catalog.ts",
+        "src/bot/handlers/assisted.ts",
+        "src/bot/commands/gasto.ts",
+        "src/bot/handlers/callback.ts",
+        "src/bot/commands/saldo.ts",
+        "src/bot/commands/help.ts",
+        "src/bot/index.ts"
+      ],
+      "completed_at": "2026-12-25T21:55:00Z"
+    },
+    {
+      "id": "BOT-09",
+      "title": "Agregar Accesos Rápidos (ReplyKeyboard, /menu, Inline URL) y Sincronizar setMyCommands",
+      "domain": "bot",
+      "status": "done",
+      "priority": "p1",
+      "spec_reference": "docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md#8-priorización-de-modelos-gemini-bot-07-formato-seguro-integral-bot-08-y-accesos-rápidos-bot-09",
+      "dependencies": [
+        "BOT-08"
+      ],
+      "acceptance_criteria": [
+        "Agregar /menu (/accesos) a TELEGRAM_BOT_COMMANDS y al bot",
+        "Exportar QUICK_REPLY_BUTTONS, resolveQuickReplyAction, buildQuickReplyKeyboard y buildQuickInlineKeyboard",
+        "Preservar regla Command-First ADR-039 para texto plano sin emoji",
+        "Sincronizar setMyCommands en vivo en Telegram con npm run set:webhook"
+      ],
+      "files_to_touch": [
+        "src/bot/commands/catalog.ts",
+        "src/bot/index.ts",
+        "src/bot/handlers/assisted.ts",
+        "src/bot/commands/gasto.ts",
+        "src/bot/commands/saldo.ts",
+        "src/bot/commands/resumen.ts",
+        "src/bot/commands/help.ts",
+        "src/bot/handlers/callback.ts",
+        "scripts/ts-loader.js",
+        "src/tests/quick-actions.test.ts",
+        "src/tests/integration.test.ts"
+      ],
+      "completed_at": "2026-12-25T21:55:00Z"
+    },
+    {
+      "id": "UI-97",
+      "title": "Especificación, Helpers Puros y Tests del Nuevo Login",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_LOGIN_KINETIC_REDESIGN.md",
+      "dependencies": [
+        "AUTH-05"
+      ],
+      "acceptance_criteria": [
+        "Crear docs/ui/SPEC_LOGIN_KINETIC_REDESIGN.md documentando bugs y animaciones",
+        "Implementar validateLoginPinInput y getPinIndicatorState en src/lib/login-ui.ts",
+        "Cubrir validación alfanumérica, slots y overflow en src/tests/login-ui.test.ts"
+      ],
+      "files_to_touch": [
+        "docs/ui/SPEC_LOGIN_KINETIC_REDESIGN.md",
+        "src/lib/login-ui.ts",
+        "src/tests/login-ui.test.ts"
+      ],
+      "completed_at": "2026-12-25T22:10:00Z"
+    },
+    {
+      "id": "UI-98",
+      "title": "Fix @custom-variant dark y Rediseño Animado de /login",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_LOGIN_KINETIC_REDESIGN.md",
+      "dependencies": [
+        "UI-97"
+      ],
+      "acceptance_criteria": [
+        "Agregar @custom-variant dark (&:where(.dark, .dark *)); en web/src/app/globals.css",
+        "Incorporar animaciones GPU (.login-dot-grid, auras, balanza SVG, spotlight, shimmer, unlock ripple) con prefers-reduced-motion",
+        "Corregir accesibilidad, targets h-11, shake ref cleanup y estado success en web/src/app/login/page.tsx",
+        "Verificar npm test, typecheck, lint y build en verde"
+      ],
+      "files_to_touch": [
+        "web/src/app/globals.css",
+        "web/src/app/login/page.tsx"
+      ],
+      "completed_at": "2026-12-25T22:10:00Z"
+    },
+    {
+      "id": "UI-99",
+      "title": "Motor Puro, Esquema SQL, API y Tests para Pago Compartido (shared) en Gastos Fijos",
+      "domain": "core",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_FIXED_EXPENSES_MODULE.md#21bis-modalidad-ambos-5050-payment_mode--shared--fase-23-ui-99-ui-100",
+      "dependencies": [
+        "UI-82",
+        "BOT-03"
+      ],
+      "acceptance_criteria": [
+        "Extender FixedPaymentMode con 'shared' y CHECK idempotente en supabase/schema.sql",
+        "Generar 2 transacciones '50' (M/2 c/u) con impacto neto $0 en buildFixedExpensePaymentTransactions()",
+        "Exponer isSharedFixedPayment() y fallback resiliente ante error Postgres 23514 en API y fixed-expenses-db.ts",
+        "Cubrir invariantes matemáticas y validación con tests en src/tests/fixed-expenses.test.ts"
+      ],
+      "files_to_touch": [
+        "docs/ui/SPEC_FIXED_EXPENSES_MODULE.md",
+        "supabase/schema.sql",
+        "src/types/database.ts",
+        "web/src/types/database.ts",
+        "src/services/fixed-expenses.ts",
+        "src/services/fixed-expenses-db.ts",
+        "web/src/app/api/fixed-expenses/[id]/pay/route.ts",
+        "src/tests/fixed-expenses.test.ts"
+      ],
+      "completed_at": "2026-12-26T04:28:00Z"
     }
   ]
 }

@@ -19,6 +19,7 @@ import {
 } from '@/shared/lib/ledger-period';
 import { HeaderBar } from '../../components/HeaderBar';
 import { MobileBottomDock } from '../../components/MobileBottomDock';
+import { AtelierBackdrop } from '../../components/atelier/AtelierBackdrop';
 import { FixedExpenseCard } from '../../components/fixed/FixedExpenseCard';
 import {
   FixedExpenseFormModal,
@@ -266,6 +267,8 @@ export default function FixedExpensesPage() {
 
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] relative selection:bg-neutral-800 selection:text-white dark:selection:bg-neutral-200 dark:selection:text-neutral-900 pb-28 md:pb-16 transition-colors">
+      <AtelierBackdrop variant="app" />
+
       <HeaderBar
         onRefresh={() => {
           void fetchFixedExpenses(selectedMonth);
@@ -274,9 +277,9 @@ export default function FixedExpensesPage() {
         lastUpdated={lastUpdated}
       />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6">
+      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6">
         {/* Hero Header + Month Selector + Create CTA */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="atelier-enter flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
               <CalendarClock
@@ -340,7 +343,7 @@ export default function FixedExpensesPage() {
               type="button"
               onClick={handleOpenCreate}
               disabled={Boolean(data?.migrationRequired)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 cursor-pointer"
+              className="atelier-btn-shimmer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 cursor-pointer"
             >
               <Plus className="w-4 h-4" strokeWidth={2} />
               <span>Nuevo gasto fijo</span>
@@ -386,7 +389,7 @@ export default function FixedExpensesPage() {
         )}
 
         {/* 4 KPIs Strip (2x2 mobile, 4 cols desktop) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div className="atelier-enter-1 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
           <div className="hairline-card rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-2">
             <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
               Total Mensual
@@ -482,7 +485,7 @@ export default function FixedExpensesPage() {
         </div>
 
         {/* Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 touch-pan-x">
+        <div className="atelier-enter-2 flex items-center gap-1.5 overflow-x-auto pb-1 touch-pan-x">
           {(
             [
               { id: 'all', label: `Todos (${items.length})` },

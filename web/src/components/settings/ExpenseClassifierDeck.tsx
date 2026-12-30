@@ -502,8 +502,9 @@ export const ExpenseClassifierDeck: React.FC<ExpenseClassifierDeckProps> = ({
               return (
                 <article
                   key={activeTx.id}
-                  className={`relative z-10 hairline-card rounded-2xl overflow-hidden shadow-md ${animClass}`}
+                  className={`relative z-10 atelier-hero-surface rounded-2xl overflow-hidden ${animClass}`}
                 >
+                  <div aria-hidden="true" className="atelier-beam" />
                   {/* Barra Superior de Tarjeta */}
                   <div className="px-5 py-3.5 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)]/70 flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface)] text-[11px] font-mono font-semibold text-[var(--text-primary)] tabular-nums">
@@ -685,7 +686,7 @@ export const ExpenseClassifierDeck: React.FC<ExpenseClassifierDeckProps> = ({
                         submitting ||
                         cardTransition !== 'idle'
                       }
-                      className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                      className="atelier-btn-shimmer inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                     >
                       <Check className="w-3.5 h-3.5" strokeWidth={2.25} />
                       <span>

@@ -65,7 +65,7 @@ export const CreateTagModal: React.FC<CreateTagModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 dark:bg-black/65 backdrop-blur-sm p-0 sm:p-4"
       onClick={() => !submitting && onClose()}
     >
       <div
@@ -73,8 +73,9 @@ export const CreateTagModal: React.FC<CreateTagModalProps> = ({
         aria-modal="true"
         aria-label="Crear nueva etiqueta"
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] shadow-2xl overflow-hidden flex flex-col"
+        className="relative w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl atelier-modal-surface atelier-modal-in overflow-hidden flex flex-col"
       >
+        <div aria-hidden="true" className="atelier-beam" />
         {/* Header */}
         <div className="px-5 py-4 border-b border-[var(--border-hairline)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -175,7 +176,7 @@ export const CreateTagModal: React.FC<CreateTagModalProps> = ({
             <button
               type="submit"
               disabled={submitting || !name.trim()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 cursor-pointer"
+              className="atelier-btn-shimmer inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] text-xs font-mono font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={2} />
               <span>{submitting ? 'Creando...' : 'Crear y seleccionar'}</span>

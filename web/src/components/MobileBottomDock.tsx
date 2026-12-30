@@ -43,7 +43,7 @@ export const MobileBottomDock: React.FC<MobileBottomDockProps> = ({
       aria-label="Navegación móvil inferior"
       className="fixed bottom-3 inset-x-3 md:hidden z-40 pb-safe pointer-events-auto"
     >
-      <div className="bg-[var(--surface)]/95 backdrop-blur-xl border border-[var(--border-hairline)] shadow-xl shadow-black/10 dark:shadow-black/50 rounded-2xl p-1.5 grid grid-cols-5 gap-1 max-w-md mx-auto transition-colors">
+      <div className="atelier-dock-surface rounded-2xl p-1.5 grid grid-cols-5 gap-1 max-w-md mx-auto transition-colors">
         {MOBILE_DOCK_NAV_ITEMS.map((item) => {
           const Icon = NAV_ICONS[item.id];
           const isActive = isNavItemActive(item, pathname);
@@ -56,10 +56,16 @@ export const MobileBottomDock: React.FC<MobileBottomDockProps> = ({
               aria-current={isActive ? 'page' : undefined}
               className={`relative flex flex-col items-center justify-center min-h-[48px] px-1 py-1.5 rounded-xl border transition-all active:scale-95 ${
                 isActive
-                  ? 'bg-[var(--surface-subtle)] border-[var(--border-hairline)] text-[var(--text-primary)] font-semibold'
+                  ? 'bg-[var(--surface-subtle)] border-[var(--border-hairline)] text-[var(--text-primary)] font-semibold shadow-xs'
                   : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]/60'
               }`}
             >
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0.5 w-5 h-0.5 rounded-full bg-[var(--text-primary)]/80"
+                />
+              )}
               <div className="relative flex items-center justify-center">
                 <Icon className="w-4 h-4" strokeWidth={isActive ? 2 : 1.6} />
                 {badge !== null && (

@@ -1,10 +1,6 @@
-'use client';
-
 import React from 'react';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
-import { resolveBalanceAtelierTone } from '@/shared/lib/atelier-theme';
 import { UserAvatar } from './UserAvatar';
-import { AtelierSpotlightCard } from './atelier/AtelierSpotlightCard';
 import { getUserDisplayName } from '../lib/user-display';
 import type { User } from '../types/database';
 
@@ -48,12 +44,9 @@ export const MasterBalanceHero: React.FC<MasterBalanceHeroProps> = ({
     accentBorder = 'border-l-rose-600 dark:border-l-rose-500';
   }
 
-  const atelierTone = resolveBalanceAtelierTone(netBalance);
-
   return (
-    <AtelierSpotlightCard
-      tone={atelierTone}
-      className={`rounded-2xl border-l-4 ${accentBorder} p-5 sm:p-8 transition-colors`}
+    <div
+      className={`relative rounded-2xl hairline-card border-l-4 ${accentBorder} p-5 sm:p-8 transition-colors`}
     >
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         {/* Lado Izquierdo: Cifra y Explicación Editorial */}
@@ -63,11 +56,7 @@ export const MasterBalanceHero: React.FC<MasterBalanceHeroProps> = ({
               Balance Neto Consolidado
             </span>
             <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-medium border ${badgeClasses}`}>
-              {isZero ? (
-                <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-              ) : (
-                <span className="w-1.5 h-1.5 rounded-full bg-current atelier-status-pulse" />
-              )}
+              {isZero ? <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} /> : <span className="w-1.5 h-1.5 rounded-full bg-current" />}
               {badgeText}
             </span>
           </div>
@@ -99,7 +88,7 @@ export const MasterBalanceHero: React.FC<MasterBalanceHeroProps> = ({
         </div>
 
         {/* Lado Derecho: Flujo Visual de Cuentas */}
-        <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-5 p-3.5 sm:p-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)]/80 backdrop-blur-xs w-full sm:w-auto">
+        <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-5 p-3.5 sm:p-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] w-full sm:w-auto">
           {/* Usuario A */}
           <div className="flex flex-col items-center gap-1.5 text-center min-w-[70px]">
             <UserAvatar name={userAName} size="md" />
@@ -138,6 +127,6 @@ export const MasterBalanceHero: React.FC<MasterBalanceHeroProps> = ({
           </div>
         </div>
       </div>
-    </AtelierSpotlightCard>
+    </div>
   );
 };

@@ -221,15 +221,14 @@ export const TransactionDetailDrawer: React.FC<TransactionDetailDrawerProps> = (
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/45 dark:bg-black/65 backdrop-blur-sm transition-opacity"
+      className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs transition-opacity"
       onClick={onClose}
     >
       {/* Panel Lateral Editorial */}
       <aside
-        className="relative w-full max-w-lg atelier-modal-surface atelier-modal-in border-l border-[var(--border-hairline)] h-full overflow-y-auto p-5 sm:p-7 flex flex-col justify-between gap-6"
+        className="relative w-full max-w-lg bg-[var(--surface)] border-l border-[var(--border-hairline)] h-full overflow-y-auto p-5 sm:p-7 flex flex-col justify-between gap-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div aria-hidden="true" className="atelier-beam" />
         <div className="space-y-6">
           {/* Encabezado Técnico: ID + Botón Cerrar */}
           <div className="flex items-center justify-between gap-3 pb-4 border-b border-[var(--border-hairline)]">

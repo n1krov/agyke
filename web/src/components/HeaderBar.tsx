@@ -27,7 +27,7 @@ import {
   type NavItemId,
 } from '@/shared/lib/navigation';
 import { ThemeToggle } from './ThemeToggle';
-import { AgykeBrandEmblem } from './atelier/AgykeBrandEmblem';
+import { AgykeBrandEmblem } from './AgykeBrandEmblem';
 
 const NAV_ICONS: Record<NavItemId, LucideIcon> = {
   home: LayoutDashboard,
@@ -99,7 +99,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 w-full border-b border-[var(--border-hairline)] atelier-header-surface transition-colors">
+    <header className="sticky top-0 z-30 w-full border-b border-[var(--border-hairline)] bg-[var(--surface)]/90 backdrop-blur-md transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-15 flex items-center justify-between gap-2 sm:gap-3 lg:gap-4">
         {/* Left: Brand Monogram + Navigation Links */}
         <div className="flex items-center gap-3 lg:gap-6 min-w-0">
@@ -168,8 +168,8 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           )}
 
           {/* Minimalist Webhook Status Dot (Large Desktop) */}
-          <div className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-subtle)]/80 text-[var(--text-secondary)] text-xs font-mono">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 atelier-status-pulse" />
+          <div className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-secondary)] text-xs font-mono">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             <span className="text-[11px]">Webhook OK</span>
           </div>
 
@@ -234,7 +234,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               <div
                 role="menu"
                 aria-label="Utilidades de cuenta y sistema"
-                className="absolute right-0 top-full mt-2 w-60 rounded-xl atelier-modal-surface atelier-modal-in p-1.5 z-50"
+                className="absolute right-0 top-full mt-2 w-60 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] shadow-xl shadow-black/15 dark:shadow-black/50 p-1.5 z-50"
               >
                 <Link
                   role="menuitem"
@@ -257,7 +257,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
                 <div className="px-2.5 py-2 flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
                   <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 atelier-status-pulse" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                     Webhook OK
                   </span>
                   {lastUpdated && (

@@ -2,11 +2,12 @@
 
 import React from 'react';
 import { Check } from 'lucide-react';
-import type { AtelierEmblemState } from '@/shared/lib/atelier-theme';
+
+export type BrandEmblemState = 'idle' | 'loading' | 'error' | 'success';
 
 interface AgykeBrandEmblemProps {
   size?: 'sm' | 'lg';
-  state?: AtelierEmblemState;
+  state?: BrandEmblemState;
   isTyping?: boolean;
   className?: string;
 }

@@ -48,8 +48,6 @@ import { MobileBottomDock } from '../../components/MobileBottomDock';
 import { ThemeToggle, useTheme } from '../../components/ThemeToggle';
 import { UserClassificationGrid } from '../../components/UserClassificationGrid';
 import { TagAnalyticsTab } from '../../components/analytics/TagAnalyticsTab';
-import { AtelierBackdrop } from '../../components/atelier/AtelierBackdrop';
-import { AgykeBrandEmblem } from '../../components/atelier/AgykeBrandEmblem';
 
 type AnalyticsTab = 'general' | 'tags';
 
@@ -259,10 +257,8 @@ export default function AnalyticsPage() {
 
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] relative selection:bg-neutral-800 selection:text-white dark:selection:bg-neutral-200 dark:selection:text-neutral-900 pb-28 md:pb-16 transition-colors">
-      <AtelierBackdrop variant="app" />
-
       {/* Header Bar */}
-      <header className="sticky top-0 z-30 w-full border-b border-[var(--border-hairline)] atelier-header-surface transition-colors">
+      <header className="sticky top-0 z-30 w-full border-b border-[var(--border-hairline)] bg-[var(--surface)]/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-15 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Brand + Navigation */}
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -276,7 +272,6 @@ export default function AnalyticsPage() {
             </Link>
 
             <div className="flex items-center gap-2 min-w-0">
-              <AgykeBrandEmblem size="sm" state={loading ? 'loading' : 'idle'} />
               <span className="text-base font-semibold text-[var(--text-primary)] font-mono tracking-tight truncate">
                 Analítica
               </span>
@@ -437,7 +432,7 @@ export default function AnalyticsPage() {
       </header>
 
       {/* Main Container */}
-      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6 sm:space-y-8">
+      <main className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6 sm:space-y-8">
         {loading && !data ? (
           <div className="h-96 flex flex-col items-center justify-center gap-3 text-[var(--text-muted)] font-mono">
             <div className="w-6 h-6 rounded-full border-2 border-[var(--text-muted)] border-t-[var(--text-primary)] animate-spin" />
@@ -446,7 +441,7 @@ export default function AnalyticsPage() {
         ) : data ? (
           <>
             {/* Selector de Pestañas Editorial: General vs Por Etiquetas */}
-            <div className="atelier-enter flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div
                 role="tablist"
                 aria-label="Vistas de Analítica"
@@ -509,7 +504,7 @@ export default function AnalyticsPage() {
             ) : (
               <>
             {/* KPI Strip: 4 Cifras Monumentales del Mes */}
-            <div className="atelier-enter-1 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
               {/* KPI 1: Gasto Total Mes */}
               <div className="hairline-card rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 transition-colors">
                 <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
@@ -629,7 +624,7 @@ export default function AnalyticsPage() {
             </div>
 
             {/* Grilla Principal de Gráficos (Command Center 2x2) */}
-            <div className="atelier-enter-2 grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
               {/* Gráfico 1: Evolución Diaria Acumulada */}
               <div className="hairline-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between transition-colors">
                 <div className="flex items-center justify-between mb-4">

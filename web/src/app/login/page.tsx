@@ -13,8 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { ThemeToggle } from '../../components/ThemeToggle';
-import { AtelierBackdrop } from '../../components/atelier/AtelierBackdrop';
-import { AgykeBrandEmblem } from '../../components/atelier/AgykeBrandEmblem';
+import { AgykeBrandEmblem } from '../../components/AgykeBrandEmblem';
 import {
   validateLoginPinInput,
   getPinIndicatorState,
@@ -116,11 +115,19 @@ export default function LoginPage() {
   return (
     <main className="min-h-[100dvh] bg-[var(--canvas)] text-[var(--text-primary)] relative overflow-hidden flex flex-col items-center justify-center p-4 sm:p-6 transition-colors duration-300">
       {/* Kinetic Architectural Backdrop */}
-      <AtelierBackdrop
-        variant="login"
-        tone={isError ? 'negative' : isSuccess ? 'positive' : 'default'}
-        isSuccess={isSuccess}
-      />
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="login-dot-grid absolute inset-0" />
+        <div
+          className={`absolute -top-32 -left-24 w-[32rem] h-[32rem] rounded-full transition-opacity duration-500 ${
+            isError ? 'login-aura-error' : 'login-aura-a'
+          }`}
+        />
+        <div
+          className={`absolute -bottom-36 -right-24 w-[34rem] h-[34rem] rounded-full transition-opacity duration-500 ${
+            isSuccess ? 'opacity-100' : 'opacity-90'
+          } login-aura-b`}
+        />
+      </div>
 
       {/* Top Bar with Session Pill & Theme Toggle */}
       <header className="fixed top-0 inset-x-0 z-20 pt-safe px-4 sm:px-6 flex items-center justify-between">

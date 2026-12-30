@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
-import { resolveBalanceAtelierTone } from '@/shared/lib/atelier-theme';
 import type { Transaction, User, AgykeItem, Tag } from '../types/database';
 import { HeaderBar } from '../components/HeaderBar';
 import { MasterBalanceHero } from '../components/MasterBalanceHero';
@@ -10,7 +9,6 @@ import { StatMetricCard } from '../components/StatMetricCard';
 import { AnalyticsSection } from '../components/AnalyticsSection';
 import { TransactionsTable } from '../components/TransactionsTable';
 import { MobileBottomDock } from '../components/MobileBottomDock';
-import { AtelierBackdrop } from '../components/atelier/AtelierBackdrop';
 
 export default function Dashboard() {
   const [users, setUsers] = useState<User[]>([]);
@@ -108,8 +106,6 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] relative selection:bg-neutral-800 selection:text-white dark:selection:bg-neutral-200 dark:selection:text-neutral-900 pb-28 md:pb-20 transition-colors">
-      <AtelierBackdrop variant="app" tone={resolveBalanceAtelierTone(netBalance)} />
-
       {/* Header Sticky */}
       <HeaderBar
         onRefresh={fetchData}
@@ -119,18 +115,16 @@ export default function Dashboard() {
       />
 
       {/* Main Content Container */}
-      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
+      <main className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         {/* KPI Principal: Master Balance Hero */}
-        <div className="atelier-enter">
-          <MasterBalanceHero
-            netBalance={netBalance}
-            users={users}
-            transactionCount={transactions.length}
-          />
-        </div>
+        <MasterBalanceHero
+          netBalance={netBalance}
+          users={users}
+          transactionCount={transactions.length}
+        />
 
         {/* Grid de 4 Métricas Secundarias (2x2 en mobile, 4 cols en desktop) */}
-        <div className="atelier-enter-1 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
           <StatMetricCard
             title="Total Histórico"
             value={formatARS(metrics.totalGasto)}
@@ -170,20 +164,16 @@ export default function Dashboard() {
         </div>
 
         {/* Sección de Analítica y Gráficos */}
-        <div className="atelier-enter-2">
-          <AnalyticsSection transactions={transactions} users={users} />
-        </div>
+        <AnalyticsSection transactions={transactions} users={users} />
 
         {/* Tabla Interactiva de Transacciones */}
-        <div className="atelier-enter-3">
-          <TransactionsTable
-            transactions={transactions}
-            users={users}
-            allTags={tags}
-            onUpdateTransactionTags={handleUpdateTransactionTags}
-            onTagCreated={handleTagCreated}
-          />
-        </div>
+        <TransactionsTable
+          transactions={transactions}
+          users={users}
+          allTags={tags}
+          onUpdateTransactionTags={handleUpdateTransactionTags}
+          onTagCreated={handleTagCreated}
+        />
       </main>
 
       {/* Cápsula Flotante Inferior de Navegación Mobile */}

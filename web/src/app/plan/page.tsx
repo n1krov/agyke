@@ -3,7 +3,6 @@
 import React, { useRef } from 'react';
 import { HeaderBar } from '@/components/HeaderBar';
 import { MobileBottomDock } from '@/components/MobileBottomDock';
-import { AtelierBackdrop } from '@/components/atelier/AtelierBackdrop';
 import { PlanHero } from '@/components/plan/PlanHero';
 import { PlanControls } from '@/components/plan/PlanControls';
 import { PlanMilestones } from '@/components/plan/PlanMilestones';
@@ -29,9 +28,7 @@ export default function PlanPage() {
   const isSyncing = syncStatus === 'hydrating' || syncStatus === 'saving';
 
   return (
-    <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] relative flex flex-col transition-colors">
-      <AtelierBackdrop variant="app" />
-
+    <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] flex flex-col">
       <HeaderBar
         onRefresh={() => {
           void refreshFromCloud();
@@ -40,7 +37,7 @@ export default function PlanPage() {
         lastUpdated={lastSyncedAt ? new Date(lastSyncedAt) : undefined}
       />
 
-      <main className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-28 md:pb-14">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-28 md:pb-14">
         <div className="space-y-6 sm:space-y-8">
           {/* Hero: Sueldo neto mensual + barra de reparto + destino */}
           <PlanHero

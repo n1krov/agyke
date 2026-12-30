@@ -1,15 +1,15 @@
 {
   "version": "2.0.0",
   "project": "Agyke",
-  "last_updated": "2026-12-30T15:05:00-03:00",
-  "active_sprint": "Fase 25 - Extensión Global Kinetic Financial Atelier (UI-101 a UI-105)",
+  "last_updated": "2026-12-30T15:20:00-03:00",
+  "active_sprint": "Fase 26 - Auditoría y Remediación UI/UX y Confianza Numérica (AG-01 a AG-22)",
   "summary": {
-    "total": 146,
-    "done": 142,
-    "archived_done": 134,
+    "total": 149,
+    "done": 138,
+    "archived_done": 130,
     "in_progress": 0,
-    "pending": 0,
-    "backlog": 4
+    "pending": 6,
+    "backlog": 5
   },
   "tasks": [
     {
@@ -93,6 +93,110 @@
       "completed_at": null
     },
     {
+      "id": "BOT-09",
+      "title": "Agregar Accesos Rápidos (ReplyKeyboard, /menu, Inline URL) y Sincronizar setMyCommands",
+      "domain": "bot",
+      "status": "done",
+      "priority": "p1",
+      "spec_reference": "docs/bot/SPEC_COMMAND_FIRST_AND_GEMINI_ASSISTANT.md#8-priorización-de-modelos-gemini-bot-07-formato-seguro-integral-bot-08-y-accesos-rápidos-bot-09",
+      "dependencies": [
+        "BOT-08"
+      ],
+      "acceptance_criteria": [
+        "Agregar /menu (/accesos) a TELEGRAM_BOT_COMMANDS y al bot",
+        "Exportar QUICK_REPLY_BUTTONS, resolveQuickReplyAction, buildQuickReplyKeyboard y buildQuickInlineKeyboard",
+        "Preservar regla Command-First ADR-039 para texto plano sin emoji",
+        "Sincronizar setMyCommands en vivo en Telegram con npm run set:webhook"
+      ],
+      "files_to_touch": [
+        "src/bot/commands/catalog.ts",
+        "src/bot/index.ts",
+        "src/bot/handlers/assisted.ts",
+        "src/bot/commands/gasto.ts",
+        "src/bot/commands/saldo.ts",
+        "src/bot/commands/resumen.ts",
+        "src/bot/commands/help.ts",
+        "src/bot/handlers/callback.ts",
+        "scripts/ts-loader.js",
+        "src/tests/quick-actions.test.ts",
+        "src/tests/integration.test.ts"
+      ],
+      "completed_at": "2026-12-25T21:55:00Z"
+    },
+    {
+      "id": "UI-97",
+      "title": "Especificación, Helpers Puros y Tests del Nuevo Login",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_LOGIN_KINETIC_REDESIGN.md",
+      "dependencies": [
+        "AUTH-05"
+      ],
+      "acceptance_criteria": [
+        "Crear docs/ui/SPEC_LOGIN_KINETIC_REDESIGN.md documentando bugs y animaciones",
+        "Implementar validateLoginPinInput y getPinIndicatorState en src/lib/login-ui.ts",
+        "Cubrir validación alfanumérica, slots y overflow en src/tests/login-ui.test.ts"
+      ],
+      "files_to_touch": [
+        "docs/ui/SPEC_LOGIN_KINETIC_REDESIGN.md",
+        "src/lib/login-ui.ts",
+        "src/tests/login-ui.test.ts"
+      ],
+      "completed_at": "2026-12-25T22:10:00Z"
+    },
+    {
+      "id": "UI-98",
+      "title": "Fix @custom-variant dark y Rediseño Animado de /login",
+      "domain": "ui_ux",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_LOGIN_KINETIC_REDESIGN.md",
+      "dependencies": [
+        "UI-97"
+      ],
+      "acceptance_criteria": [
+        "Agregar @custom-variant dark (&:where(.dark, .dark *)); en web/src/app/globals.css",
+        "Incorporar animaciones GPU (.login-dot-grid, auras, balanza SVG, spotlight, shimmer, unlock ripple) con prefers-reduced-motion",
+        "Corregir accesibilidad, targets h-11, shake ref cleanup y estado success en web/src/app/login/page.tsx",
+        "Verificar npm test, typecheck, lint y build en verde"
+      ],
+      "files_to_touch": [
+        "web/src/app/globals.css",
+        "web/src/app/login/page.tsx"
+      ],
+      "completed_at": "2026-12-25T22:10:00Z"
+    },
+    {
+      "id": "UI-99",
+      "title": "Motor Puro, Esquema SQL, API y Tests para Pago Compartido (shared) en Gastos Fijos",
+      "domain": "core",
+      "status": "done",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_FIXED_EXPENSES_MODULE.md#21bis-modalidad-ambos-5050-payment_mode--shared--fase-23-ui-99-ui-100",
+      "dependencies": [
+        "UI-82",
+        "BOT-03"
+      ],
+      "acceptance_criteria": [
+        "Extender FixedPaymentMode con 'shared' y CHECK idempotente en supabase/schema.sql",
+        "Generar 2 transacciones '50' (M/2 c/u) con impacto neto $0 en buildFixedExpensePaymentTransactions()",
+        "Exponer isSharedFixedPayment() y fallback resiliente ante error Postgres 23514 en API y fixed-expenses-db.ts",
+        "Cubrir invariantes matemáticas y validación con tests en src/tests/fixed-expenses.test.ts"
+      ],
+      "files_to_touch": [
+        "docs/ui/SPEC_FIXED_EXPENSES_MODULE.md",
+        "supabase/schema.sql",
+        "src/types/database.ts",
+        "web/src/types/database.ts",
+        "src/services/fixed-expenses.ts",
+        "src/services/fixed-expenses-db.ts",
+        "web/src/app/api/fixed-expenses/[id]/pay/route.ts",
+        "src/tests/fixed-expenses.test.ts"
+      ],
+      "completed_at": "2026-12-26T04:28:00Z"
+    },
+    {
       "id": "UI-100",
       "title": "UI Web /fijos y Bot Telegram /fijos con Modalidad Ambos (50/50)",
       "domain": "ui_ux",
@@ -169,124 +273,193 @@
       "completed_at": "2026-12-30T14:55:00-03:00"
     },
     {
-      "id": "UI-101",
-      "title": "Spec, Tokens Globales Kinetic Atelier, Helper Puro y Tests",
+      "id": "UI-106",
+      "title": "Revertir rediseño global Fase 25, conservar emblema balanza en Dashboard (AG-20) y formalizar spec UI/UX",
       "domain": "ui_ux",
       "status": "done",
       "priority": "p0",
-      "spec_reference": "docs/ui/SPEC_KINETIC_FINANCIAL_ATELIER_SITEWIDE.md",
-      "dependencies": [
-        "UI-98"
-      ],
+      "spec_reference": "docs/ui/SPEC_UI_UX_AUDIT_AND_REMEDIATION.md",
+      "dependencies": [],
       "acceptance_criteria": [
-        "Crear docs/ui/SPEC_KINETIC_FINANCIAL_ATELIER_SITEWIDE.md",
-        "Unificar tokens --atelier-* (con aliases --login-*), .hairline-card frosted y clases .atelier-* con prefers-reduced-motion en web/src/app/globals.css",
-        "Crear src/lib/atelier-theme.ts y cubrirlo con src/tests/atelier-theme.test.ts"
+        "Revertir commit 8eaa15f mediante commit forward en dev sin force push",
+        "Conservar emblema balanza Agyke en HeaderBar.tsx y unificarlo con login/page.tsx (AG-20)",
+        "Crear docs/ui/SPEC_UI_UX_AUDIT_AND_REMEDIATION.md con AG-01..AG-22 completos y registrar tareas en board.json"
       ],
       "files_to_touch": [
-        "docs/ui/SPEC_KINETIC_FINANCIAL_ATELIER_SITEWIDE.md",
-        "web/src/app/globals.css",
-        "src/lib/atelier-theme.ts",
-        "src/tests/atelier-theme.test.ts"
-      ],
-      "completed_at": "2026-12-30T15:00:00-03:00"
-    },
-    {
-      "id": "UI-102",
-      "title": "Primitivos Compartidos Atelier y Refactor de /login",
-      "domain": "ui_ux",
-      "status": "done",
-      "priority": "p0",
-      "spec_reference": "docs/ui/SPEC_KINETIC_FINANCIAL_ATELIER_SITEWIDE.md#24-primitivos-compartidos-websrccomponentsatelier",
-      "dependencies": [
-        "UI-101"
-      ],
-      "acceptance_criteria": [
-        "Crear AtelierBackdrop, AgykeBrandEmblem y AtelierSpotlightCard en web/src/components/atelier/",
-        "Refactorizar web/src/app/login/page.tsx para reutilizar AtelierBackdrop y AgykeBrandEmblem sin duplicación"
-      ],
-      "files_to_touch": [
-        "web/src/components/atelier/AtelierBackdrop.tsx",
-        "web/src/components/atelier/AgykeBrandEmblem.tsx",
-        "web/src/components/atelier/AtelierSpotlightCard.tsx",
-        "web/src/app/login/page.tsx"
-      ],
-      "completed_at": "2026-12-30T15:01:00-03:00"
-    },
-    {
-      "id": "UI-103",
-      "title": "Homogeneización de Shell, Hero, KPIs y Modales/Drawer",
-      "domain": "ui_ux",
-      "status": "done",
-      "priority": "p0",
-      "spec_reference": "docs/ui/SPEC_KINETIC_FINANCIAL_ATELIER_SITEWIDE.md#3-alcance-de-homogeneización",
-      "dependencies": [
-        "UI-102"
-      ],
-      "acceptance_criteria": [
-        "Actualizar HeaderBar, MobileBottomDock, MasterBalanceHero y StatMetricCard al lenguaje Kinetic Financial Atelier",
-        "Aplicar superficie frosted, haz superior .atelier-beam y .atelier-btn-shimmer en TransactionDetailDrawer, FixedExpensePaymentModal, FixedExpenseFormModal y CreateTagModal"
-      ],
-      "files_to_touch": [
+        "web/src/components/AgykeBrandEmblem.tsx",
         "web/src/components/HeaderBar.tsx",
-        "web/src/components/MobileBottomDock.tsx",
-        "web/src/components/MasterBalanceHero.tsx",
-        "web/src/components/StatMetricCard.tsx",
-        "web/src/components/TransactionDetailDrawer.tsx",
-        "web/src/components/fixed/FixedExpensePaymentModal.tsx",
-        "web/src/components/fixed/FixedExpenseFormModal.tsx",
-        "web/src/components/settings/CreateTagModal.tsx"
+        "web/src/app/login/page.tsx",
+        "docs/ui/SPEC_UI_UX_AUDIT_AND_REMEDIATION.md",
+        "docs/board.json",
+        "docs/archive/ADRS.md",
+        "docs/STATUS.md"
       ],
-      "completed_at": "2026-12-30T15:02:00-03:00"
+      "completed_at": "2026-12-30T15:20:00-03:00"
     },
     {
-      "id": "UI-104",
-      "title": "Extensión Kinetic Financial Atelier en las 6 Páginas Web",
-      "domain": "ui_ux",
-      "status": "done",
+      "id": "CORE-10",
+      "title": "Auditoría de precisión contable e impacto de deuda (AG-01, AG-02, AG-03, AG-04)",
+      "domain": "core",
+      "status": "pending",
       "priority": "p0",
-      "spec_reference": "docs/ui/SPEC_KINETIC_FINANCIAL_ATELIER_SITEWIDE.md#3-alcance-de-homogeneización",
+      "spec_reference": "docs/ui/SPEC_UI_UX_AUDIT_AND_REMEDIATION.md#p0-confianza-en-los-números",
       "dependencies": [
-        "UI-103"
+        "UI-106"
       ],
       "acceptance_criteria": [
-        "Montar AtelierBackdrop (variant='app'), z-10 en <main> y entradas escalonadas en /, /analytics, /fijos, /plan, /muro y /settings",
-        "Integrar AtelierSpotlightCard en PlanHero y banner Gemini de /muro, y .atelier-hero-surface + .atelier-beam en la tarjeta activa del mazo clasificador"
+        "AG-01: cada fila de Impacto deuda indica quién queda debiendo o usa signo/color respecto de una persona fija",
+        "AG-02 [verificar]: confirmar si Internet $20.000 vs #internet $40.000 son dos pagos reales; avisar antes de borrar si es duplicado y evitar repetición",
+        "AG-03 [verificar]: en Alquiler 50/50 sin deuda, mostrar impacto neto $0 o agrupar ambas partes en una fila en el Libro",
+        "AG-04 [verificar]: calcular montos en centavos enteros para eliminar la diferencia de 2 centavos ($380.894,59 vs $380.894,61)"
+      ],
+      "files_to_touch": [
+        "src/services/balance.ts",
+        "src/services/fixed-expenses.ts",
+        "web/src/components/TransactionsTable.tsx"
+      ],
+      "completed_at": null
+    },
+    {
+      "id": "AUTH-10",
+      "title": "Seguridad de acceso web: rate limiting en /api/auth/login y clave robusta (AG-05)",
+      "domain": "auth",
+      "status": "pending",
+      "priority": "p0",
+      "spec_reference": "docs/ui/SPEC_UI_UX_AUDIT_AND_REMEDIATION.md#p0-confianza-en-los-números",
+      "dependencies": [
+        "UI-106"
+      ],
+      "acceptance_criteria": [
+        "AG-05 [verificar]: agregar límite de intentos en el servidor en /api/auth/login",
+        "Coordinar el cambio del PIN corto por una clave más larga en variables de entorno"
+      ],
+      "files_to_touch": [
+        "web/src/app/api/auth/login/route.ts",
+        "src/lib/auth.ts"
+      ],
+      "completed_at": null
+    },
+    {
+      "id": "UI-107",
+      "title": "Formato único de montos, donas 7 cifras, porcentajes 100% y eje temporal/corte diario (AG-06, AG-07, AG-08, AG-15, AG-16)",
+      "domain": "ui_ux",
+      "status": "pending",
+      "priority": "p1",
+      "spec_reference": "docs/ui/SPEC_UI_UX_AUDIT_AND_REMEDIATION.md#p1-errores-visibles-y-claridad",
+      "dependencies": [
+        "CORE-10"
+      ],
+      "acceptance_criteria": [
+        "AG-06: totales dentro de las donas entran con montos de 7 cifras y centavos sin pisar el anillo",
+        "AG-07: eje de fechas proporcional al tiempo en Evolución acumulada sin etiquetas superpuestas",
+        "AG-08: una sola función formatea montos (sin centavos en resúmenes, 2 decimales en detalle)",
+        "AG-15: redondear porcentajes de clasificación para que sumen 100%",
+        "AG-16: cortar el gráfico diario en el día actual"
+      ],
+      "files_to_touch": [
+        "web/src/components/UserClassificationDonutCard.tsx",
+        "web/src/components/AnalyticsSection.tsx",
+        "web/src/app/analytics/page.tsx"
+      ],
+      "completed_at": null
+    },
+    {
+      "id": "UI-108",
+      "title": "Header común en Analítica (1 selector), color por persona y contraste >= 12px (AG-09, AG-10, AG-11)",
+      "domain": "ui_ux",
+      "status": "pending",
+      "priority": "p1",
+      "spec_reference": "docs/ui/SPEC_UI_UX_AUDIT_AND_REMEDIATION.md#p1-errores-visibles-y-claridad",
+      "dependencies": [
+        "UI-106"
+      ],
+      "acceptance_criteria": [
+        "AG-09: Analítica reutiliza el header común sin repetir Inicio y con un solo selector de mes",
+        "AG-10: cada persona tiene un color propio (también en avatar), distinto de los de estado",
+        "AG-11: textos de al menos 12 px y contraste >= 4,5:1 en login, tarjetas, gráficos y tabla"
+      ],
+      "files_to_touch": [
+        "web/src/app/analytics/page.tsx",
+        "web/src/components/HeaderBar.tsx",
+        "web/src/components/UserAvatar.tsx",
+        "web/src/app/globals.css"
+      ],
+      "completed_at": null
+    },
+    {
+      "id": "UI-109",
+      "title": "Eliminar jerga técnica, clarificar 'Quién puso más' vs 'Cara a cara', criterio gasto hormiga y copy Fijos (AG-12, AG-13, AG-14, AG-21)",
+      "domain": "ui_ux",
+      "status": "pending",
+      "priority": "p1",
+      "spec_reference": "docs/ui/SPEC_UI_UX_AUDIT_AND_REMEDIATION.md#p1-errores-visibles-y-claridad",
+      "dependencies": [
+        "UI-106"
+      ],
+      "acceptance_criteria": [
+        "AG-12: reemplazar jerga técnica (HMAC-SHA256, Cookie HttpOnly, Webhook OK, etc.) por lenguaje común y mover lo técnico a Ajustes",
+        "AG-13: cada gráfico de comparación indica en el título qué incluye o comparte criterio",
+        "AG-14: ajustar umbral de gasto hormiga con frecuencia mínima razonable + ticket bajo alineado con la leyenda",
+        "AG-21: reescribir subtítulo confuso de Fijos en lenguaje claro"
+      ],
+      "files_to_touch": [
+        "web/src/app/login/page.tsx",
+        "web/src/components/HeaderBar.tsx",
+        "web/src/components/MasterBalanceHero.tsx",
+        "web/src/app/analytics/page.tsx",
+        "src/services/tag-analytics.ts",
+        "web/src/app/fijos/page.tsx"
+      ],
+      "completed_at": null
+    },
+    {
+      "id": "UI-110",
+      "title": "Pulido de etiquetas, reordenamiento de Inicio (últimos 5 + sin clasificar), limpieza Login y auditoría animaciones (AG-17, AG-18, AG-19, AG-22)",
+      "domain": "ui_ux",
+      "status": "pending",
+      "priority": "p2",
+      "spec_reference": "docs/ui/SPEC_UI_UX_AUDIT_AND_REMEDIATION.md#p2-pulido",
+      "dependencies": [
+        "UI-108"
+      ],
+      "acceptance_criteria": [
+        "AG-17: diferenciar colores de etiquetas repetidos y unificar mayúsculas ('Viandas')",
+        "AG-18: en Inicio subir los últimos 5 movimientos y el aviso 'sin clasificar'; dejar gráficos en Analítica",
+        "AG-19: quitar en Login los 6 puntos decorativos y la etiqueta 'Acceso requerido'",
+        "AG-22 [verificar]: revisar animaciones existentes (entrada, carga, Sync, shake) respetando prefers-reduced-motion"
       ],
       "files_to_touch": [
         "web/src/app/page.tsx",
-        "web/src/app/analytics/page.tsx",
-        "web/src/app/fijos/page.tsx",
-        "web/src/components/fixed/FixedExpenseCard.tsx",
-        "web/src/app/plan/page.tsx",
-        "web/src/components/plan/PlanHero.tsx",
-        "web/src/app/muro/page.tsx",
-        "web/src/app/settings/page.tsx",
-        "web/src/components/settings/ExpenseClassifierDeck.tsx"
+        "web/src/app/login/page.tsx",
+        "web/src/components/TagBadge.tsx",
+        "web/src/app/globals.css"
       ],
-      "completed_at": "2026-12-30T15:03:00-03:00"
+      "completed_at": null
     },
     {
-      "id": "UI-105",
-      "title": "Verificación Nativa, Cierre SDD (ADR-045) y Archivado de Board",
-      "domain": "devops",
-      "status": "done",
-      "priority": "p1",
-      "spec_reference": "docs/archive/ADRS.md#adr-045",
+      "id": "UI-111",
+      "title": "Revisión diferida: experiencia celular, alta de gasto web y auditoría de Plan, Muro, Ajustes y modo claro",
+      "domain": "ui_ux",
+      "status": "backlog",
+      "priority": "p3",
+      "spec_reference": "docs/ui/SPEC_UI_UX_AUDIT_AND_REMEDIATION.md#para-revisar-después",
       "dependencies": [
-        "UI-104"
+        "UI-107",
+        "UI-108",
+        "UI-109",
+        "UI-110"
       ],
       "acceptance_criteria": [
-        "Ejecutar tests nativos (atelier-theme, login-ui, board-docs), npm run board, npm run docs:check y npm run board:archive",
-        "Actualizar docs/STATUS.md y registrar ADR-045 en docs/archive/ADRS.md"
+        "Revisar versión celular (tabla, header y gráficos)",
+        "Evaluar botón de alta de gasto desde la web",
+        "Auditar vistas Plan, Muro, Ajustes y modo claro"
       ],
       "files_to_touch": [
-        "docs/STATUS.md",
-        "docs/archive/ADRS.md",
-        "docs/board.json",
-        "docs/archive/board-archive.json"
+        "web/src/app/plan/page.tsx",
+        "web/src/app/muro/page.tsx",
+        "web/src/app/settings/page.tsx"
       ],
-      "completed_at": "2026-12-30T15:05:00-03:00"
+      "completed_at": null
     }
   ],
   "archive_file": "docs/archive/board-archive.json"

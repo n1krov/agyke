@@ -20,8 +20,6 @@ import {
 import type { AgykeItem } from '../../types/database';
 import { HeaderBar } from '../../components/HeaderBar';
 import { MobileBottomDock } from '../../components/MobileBottomDock';
-import { AtelierBackdrop } from '../../components/atelier/AtelierBackdrop';
-import { AtelierSpotlightCard } from '../../components/atelier/AtelierSpotlightCard';
 import { UserAvatar } from '../../components/UserAvatar';
 import { getUserDisplayName } from '../../lib/user-display';
 
@@ -138,8 +136,6 @@ export default function MuroPage() {
 
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--text-primary)] relative selection:bg-neutral-800 selection:text-white dark:selection:bg-neutral-200 dark:selection:text-neutral-900 pb-28 md:pb-20 transition-colors">
-      <AtelierBackdrop variant="app" />
-
       {/* Global Header */}
       <HeaderBar
         onRefresh={fetchData}
@@ -149,9 +145,9 @@ export default function MuroPage() {
       />
 
       {/* Main Container */}
-      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6 sm:space-y-8">
+      <main className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6 sm:space-y-8">
         {/* Navigation Breadcrumb / Header Title */}
-        <div className="atelier-enter flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
               href="/"
@@ -181,7 +177,7 @@ export default function MuroPage() {
               href="https://t.me/AgykeBot"
               target="_blank"
               rel="noopener noreferrer"
-              className="atelier-btn-shimmer px-3.5 py-2 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] hover:opacity-90 text-xs font-mono font-semibold inline-flex items-center gap-1.5 transition-opacity"
+              className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] text-[var(--text-primary)] text-xs font-mono font-medium inline-flex items-center gap-1.5 transition-colors"
             >
               <Bot className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Clasificar en Telegram</span>
@@ -190,7 +186,7 @@ export default function MuroPage() {
         </div>
 
         {/* Banner Informativo / Instrucción */}
-        <AtelierSpotlightCard className="atelier-enter-1 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-colors">
+        <div className="hairline-card rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-colors">
           <div className="flex items-start sm:items-center gap-3">
             <Sparkles className="w-4 h-4 text-[var(--text-secondary)] shrink-0 mt-0.5 sm:mt-0" strokeWidth={1.75} />
             <div>
@@ -202,10 +198,10 @@ export default function MuroPage() {
               </p>
             </div>
           </div>
-        </AtelierSpotlightCard>
+        </div>
 
         {/* 4 KPI Cards de la Cola */}
-        <div className="atelier-enter-2 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
           {/* Total Registrados */}
           <div className="hairline-card rounded-xl p-4 sm:p-5 transition-colors">
             <div className="flex items-center justify-between text-[var(--text-muted)] text-[11px] font-mono uppercase tracking-wider mb-1.5">

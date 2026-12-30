@@ -7,16 +7,16 @@
 
 ## 1. Identificación y Estado de Git
 * **Fecha de corte:** 30 de Diciembre de 2026.
-* **Rama Activa:** `dev` (`6859f39` + Fase 25 `UI-101` a `UI-105`).
-* **Rama Base / Dev:** `origin/dev` (`6859f39`) | **Producción:** `origin/master` (`d79a5b6`).
-* **Tablero (`docs/board.json` v2.0.0):** 142/146 tareas completadas (**134 archivadas**, **8 recientes en board**, **0 activas**, **0 pendientes**, **4 en backlog**).
-* **Salud CI:** `npm run docs:check` OK, `npm run board` OK y suites nativas `atelier-theme.test.ts`, `login-ui.test.ts` y `board-docs.test.ts` en verde. Suite completa (`npm test`, `typecheck`, `lint`, `build`) pendiente de correr en entorno con `node_modules` instalado o al pushear a CI.
+* **Rama Activa:** `dev` (`8eaa15f` revertido + `UI-106` / `ADR-045`).
+* **Rama Base / Dev:** `origin/dev` (`8eaa15f`) | **Producción:** `origin/master` (`d79a5b6`).
+* **Tablero (`docs/board.json` v2.0.0):** 138/149 tareas completadas (**130 archivadas**, **8 recientes en board**, **0 activas**, **6 pendientes P0–P2**, **5 en backlog**).
+* **Salud CI:** `npm run docs:check` OK, `npm run board` OK y tests nativos `login-ui.test.ts` + `board-docs.test.ts` en verde. Suite completa (`npm test`, `typecheck`, `lint`, `build`) pendiente de correr en entorno con `node_modules` instalado o al pushear a CI.
 
 ---
 
 ## 2. Lo Último Realizado (Ventana Reciente)
 
-1. **Fase 25 (`UI-101` a `UI-105` | [`ADR-045`](./archive/ADRS.md#adr-045) | 2026-12-30):** Extensión global del sistema *Kinetic Financial Atelier* (de `/login`) a todo el sitio web: tokens `--atelier-*` y frosted `.hairline-card` en `web/src/app/globals.css`, helper puro `src/lib/atelier-theme.ts` + tests, primitivos `AtelierBackdrop`/`AgykeBrandEmblem`/`AtelierSpotlightCard`, refactor de `/login`, upgrade de `HeaderBar`, `MobileBottomDock`, `MasterBalanceHero`, `StatMetricCard`, 4 modales/drawer y las 6 rutas (`/`, `/analytics`, `/fijos`, `/plan`, `/muro`, `/settings`).
+1. **Fase 26 — Inicio (`UI-106` | [`ADR-045`](./archive/ADRS.md#adr-045) | 2026-12-30):** Revert forward del rediseño visual global `8eaa15f` preservando el estilo oscuro y sobrio; se conserva únicamente el logo de balanza Agyke unificado (`web/src/components/AgykeBrandEmblem.tsx` en `HeaderBar.tsx` y `login/page.tsx`, cerrando `AG-20`). Se formalizó [`docs/ui/SPEC_UI_UX_AUDIT_AND_REMEDIATION.md`](./ui/SPEC_UI_UX_AUDIT_AND_REMEDIATION.md) (`AG-01` a `AG-22`) y se cargaron `CORE-10`, `AUTH-10` y `UI-107..111` en `docs/board.json`.
 2. **Fase 24 (`DEVOPS-01`, `DEVOPS-02` | [`ADR-044`](./archive/ADRS.md#adr-044) | 2026-12-30):** Arquitectura de Fuente de Verdad en 2 capas (Hot/Cold), archivo de `ADR-001..044` en `docs/archive/ADRS.md`, archivado automático de `board.json` (`112.3 KB → 11.6 KB`) a `docs/archive/board-archive.json`, validadores estrictos en `src/lib/board-docs.ts`, scripts `npm run docs:check` / `npm run board:archive` y tests en `src/tests/board-docs.test.ts`.
 3. **Fase 23 (`UI-99`, `UI-100` | [`ADR-043`](./archive/ADRS.md#adr-043) | 2026-12-26):** Modalidad `shared` (**Ambos 50/50 sin deuda**) en Gastos Fijos web (`/fijos`) y bot Telegram (`/fijos`, botón `fijo:pay:...:b`), generando 2 transacciones `'50'` (`M/2` c/u, delta neto `$0`) y fallback SQL ante error `23514`.
 4. **Fase 22 (`UI-97`, `UI-98` | [`ADR-042`](./archive/ADRS.md#adr-042) | 2026-12-25):** Rediseño *Kinetic Financial Atelier* en `/login` con validaciones puras (`src/lib/login-ui.ts`), mejoras de accesibilidad, animaciones GPU Dual Theme y fix crítico `@custom-variant dark` en `web/src/app/globals.css`.
@@ -33,7 +33,7 @@
 * **Bot Command-First y Gemini:** Sin atajos implícitos en texto plano (`"gasto ..."`, etc.); texto libre va al asistente Gemini de solo lectura (`src/services/bot-assistant.ts`). Todo envío/edición usa `replySafeMarkdown` / `editSafeMarkdown`. La cadena oficial de modelos vive en `src/services/multimodal/limits.ts` (`getCandidateModels()`), nunca hardcodear `gemini-1.5-flash` (`ADR-020`, `ADR-039`, `ADR-041`).
 * **Ingestión Multimodal:** Voz, imágenes y PDFs pasan por el contrato canónico `ExtractedExpenseDraft` con límite estricto de `<= 10 MB` y `AbortSignal.timeout(15000)` (`ADR-016`, `ADR-021`, `ADR-034`).
 * **Identidad y Alias Web (`1..N`):** `users.alias` reemplaza al nombre **solo en la Web** (`getUserDisplayName`); Telegram conserva `users.name`. Las vistas de clasificación, filtros y analítica soportan `1..N` usuarios de forma genérica (`ADR-031`, `ADR-035`).
-* **Diseño *Kinetic Financial Atelier* Global:** Todas las rutas (`/login`, `/`, `/analytics`, `/fijos`, `/plan`, `/muro`, `/settings`) comparten tokens `--atelier-*`, `AtelierBackdrop`, `AgykeBrandEmblem`, `AtelierSpotlightCard`, superficies frosted y `prefers-reduced-motion: reduce`. Navegación mobile con `MobileBottomDock` de 5 tabs puros en `md:hidden` y cero icon-spam en KPIs (`ADR-028`, `ADR-033`, `ADR-036`, `ADR-042`, `ADR-045`).
+* **Diseño Editorial Financial Craft:** Sin anti-patterns "AI Dev" (orbes borrosos, mallas artificiales o icon-spam en tarjetas KPI). Navegación mobile con `MobileBottomDock` de 5 tabs puros en `md:hidden` (`ADR-028`, `ADR-033`, `ADR-036`).
 * **Fuente de Verdad SDD:** `docs/board.json` es la fuente única de tareas (no duplicar checklists en Markdown). `docs/STATUS.md` debe mantenerse bajo `16 KB` y sin secciones de roadmap completo ni ADRs volcados; nuevos ADRs van a `docs/archive/ADRS.md` (`ADR-044`).
 
 ---
@@ -46,10 +46,10 @@
 | **Bot Handlers & Asistente Gemini** | Listo | `src/bot/`, `bot-assistant.ts`, `bot-data-tools.ts`, `webhook-config.ts` (Command-First, 55s timeout, `/menu`). |
 | **Ingestión Multimodal** | Listo | `src/services/multimodal/` (Audio, Ticket, PDF; límite 10 MB, fixtures y `npm run test:multimodal`). |
 | **Dashboard, Analítica & Etiquetas** | Listo | `/`, `/analytics` (`General` / `Por Etiquetas`), `/muro`, `/fijos`, `/settings` (mazo clasificador + alias), `/plan`. |
-| **Autenticación PIN & Sistema Atelier** | Listo | `/login`, tokens HMAC-SHA256, `@custom-variant dark`, primitivos `web/src/components/atelier/` en las 6 rutas. |
+| **Autenticación PIN & Dual Theme** | Listo | `/login` (*Kinetic Financial Atelier*), tokens HMAC-SHA256, middleware Next.js, `@custom-variant dark`. |
 | **Fuente de Verdad & CI** | Listo | `docs/board.json` (v2.0.0) + `docs/archive/` + `npm run docs:check` + `.github/workflows/ci.yml`. |
 
 ---
 
 ## 5. Próxima Acción Inmediata
-Sin tareas activas ni pendientes en [`docs/board.json`](./board.json) (`npm run board`). El backlog arquitectural (`UI-21` a `UI-24`: Gran Dashboard Fullscreen / Kiosk Mode) permanece pospuesto. Sin tareas activas ni pendientes en [`docs/board.json`](./board.json) (`npm run board`). Revisar visualmente Fase 25 (*Kinetic Financial Atelier* global) en Claro y Oscuro, correr la suite completa (`npm test`, `npm run typecheck`, `npm run lint`, `npm run build`) en un entorno con `node_modules` o en CI, y abrir PR desde `dev` hacia `master`. El backlog (`UI-21` a `UI-24`) permanece pospuesto.
+Sin tareas activas ni pendientes en [`docs/board.json`](./board.json) (`npm run board`). El backlog arquitectural (`UI-21` a `UI-24`: Gran Dashboard Fullscreen / Kiosk Mode) permanece pospuesto. Comenzar Fase 26 ([`SPEC_UI_UX_AUDIT_AND_REMEDIATION.md`](./ui/SPEC_UI_UX_AUDIT_AND_REMEDIATION.md)) por las tareas **P0**: `CORE-10` (`AG-01` a `AG-04`: impacto deuda, verificación duplicado Internet, Alquiler 50/50 sin deuda y diferencia de 2 centavos) y `AUTH-10` (`AG-05`: rate limiting en `/api/auth/login`), reproduciendo cada punto antes de tocar código.

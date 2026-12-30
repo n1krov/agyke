@@ -16,7 +16,6 @@ import {
 import type { FinancialPlanResult } from '@/shared/types/financial-plan';
 import type { PlanSyncStatus } from '@/hooks/useFinancialPlan';
 import { useAnimatedNumber } from '@/hooks/useAnimatedNumber';
-import { AtelierSpotlightCard } from '@/components/atelier/AtelierSpotlightCard';
 import { MoneyInput } from './MoneyInput';
 
 type PartKey = 'fijos' | 'gustos' | 'inv';
@@ -107,10 +106,9 @@ export const PlanHero: React.FC<PlanHeroProps> = ({
   const currentSync = syncMeta[syncStatus];
 
   return (
-    <AtelierSpotlightCard
-      as="section"
-      ariaLabel="Reparto del sueldo"
-      className="rounded-2xl p-5 sm:p-8 plan-enter"
+    <section
+      aria-label="Reparto del sueldo"
+      className="hairline-card rounded-2xl p-5 sm:p-8 plan-enter"
     >
       {/* Top Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -286,6 +284,6 @@ export const PlanHero: React.FC<PlanHeroProps> = ({
           )}
         </p>
       </div>
-    </AtelierSpotlightCard>
+    </section>
   );
 };

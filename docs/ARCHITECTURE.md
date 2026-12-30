@@ -1,5 +1,9 @@
 # ARCHITECTURE.md - Especificación Técnica y Esquema de Datos
 
+> [!NOTE]
+> Este documento refleja la arquitectura fundacional v1 del proyecto.
+> El **esquema SQL vigente** (incluyendo etiquetas, gastos fijos, alias y `/plan`) vive en [`supabase/schema.sql`](../supabase/schema.sql), los **invariantes técnicos actuales** en [`docs/STATUS.md`](./STATUS.md) y el historial de decisiones en [`docs/archive/ADRS.md`](./archive/ADRS.md).
+
 ## 1. DDL Completo de Base de Datos (SQL para Supabase)
 
 Ejecutar el siguiente script completo en el editor SQL de Supabase:

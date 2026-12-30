@@ -27,6 +27,7 @@ import {
   type NavItemId,
 } from '@/shared/lib/navigation';
 import { ThemeToggle } from './ThemeToggle';
+import { AgykeBrandEmblem } from './AgykeBrandEmblem';
 
 const NAV_ICONS: Record<NavItemId, LucideIcon> = {
   home: LayoutDashboard,
@@ -103,10 +104,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         {/* Left: Brand Monogram + Navigation Links */}
         <div className="flex items-center gap-3 lg:gap-6 min-w-0">
           <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            {/* Minimalist Architectural Monogram */}
-            <div className="w-8 h-8 rounded-lg bg-[var(--brand-accent)] text-[var(--canvas)] flex items-center justify-center font-mono font-bold text-sm tracking-tighter transition-transform group-hover:scale-105 select-none">
-              A
-            </div>
+            <AgykeBrandEmblem size="sm" state={isLoading ? 'loading' : 'idle'} />
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
                 <span className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
